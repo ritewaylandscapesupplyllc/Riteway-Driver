@@ -10,6 +10,24 @@
   <meta name="theme-color" content="#0a1119">
   <link rel="stylesheet" href="dispatch.css">
   <link rel="stylesheet" href="staff.css">
+  <style>
+    #openArchive { width: 100%; margin-top: 14px; }
+    html:has(#photoArchive[open]) { overflow: hidden; }
+    #photoArchive {
+      width: min(760px, 94vw); max-width: none; max-height: 92dvh;
+      color: var(--text); overscroll-behavior: contain;
+    }
+    #photoArchive::backdrop { background: rgb(2 7 14 / 80%); }
+    #photoArchive .section-title-row { margin-bottom: 6px; }
+    #archiveViewer { margin-top: 16px; }
+    #archivePhoto {
+      display: block; width: 100%; height: 42vh; height: 42dvh;
+      margin: 12px 0; border-radius: 10px; object-fit: contain; background: var(--bg);
+    }
+    #archiveViewer button { flex: 1 1 auto; }
+    #photoArchive .modal-actions-row { margin-top: 0; }
+    #archiveStatus { margin-bottom: 0; }
+  </style>
   <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
   <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
   <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
@@ -89,6 +107,7 @@
       <div class="subtext">
         Select a ticket to see the full-size image and load details.
       </div>
+      <button class="btn-outline" type="button" id="openArchive" aria-haspopup="dialog" aria-controls="photoArchive">Archived photos</button>
 
       <div class="summary-block">
         <div class="section-title-row" style="margin-bottom:4px;">
@@ -128,6 +147,26 @@
       </div>
     </div>
   </div>
+
+  <dialog class="card" id="photoArchive" aria-labelledby="archiveTitle" aria-describedby="archiveHint">
+    <div class="section-title-row">
+      <h2 class="section-title" id="archiveTitle">Archived photos</h2>
+      <form method="dialog"><button class="modal-close-btn" aria-label="Close archive" autofocus>✕</button></form>
+    </div>
+    <div class="muted" id="archiveHint">These photos have no linked ticket record. They are not included in your totals.</div>
+    <p id="archiveStatus" class="subtext" role="status"></p>
+    <div id="archiveViewer" hidden>
+      <label for="archiveChoice" class="field-label">Photo by upload date</label>
+      <select class="filter-select" id="archiveChoice"></select>
+      <img id="archivePhoto" alt="Archived ticket photo">
+      <div class="modal-actions-row">
+        <button class="btn-outline" id="archivePrev" type="button">Previous</button>
+        <button class="btn-outline" id="archiveNext" type="button">Next</button>
+        <button class="btn-outline" id="archiveFull" type="button">Open full size</button>
+        <button class="btn-accent" id="archiveSave" type="button">Download</button>
+      </div>
+    </div>
+  </dialog>
 
   <!-- Modal for ticket details -->
   <div id="ticketModal" role="dialog" aria-modal="true" aria-label="Ticket details" class="modal-backdrop" onclick="backdropClick(event)">
@@ -1219,10 +1258,95 @@
       };
     }
 
+    // Archive entries never join the ticket list, OCR queue or edit controls.
+    function setupArchive() {
+      const dialog = document.getElementById('photoArchive');
+      const status = document.getElementById('archiveStatus');
+      const viewer = document.getElementById('archiveViewer');
+      const choice = document.getElementById('archiveChoice');
+      const img = document.getElementById('archivePhoto');
+      const prev = document.getElementById('archivePrev');
+      const next = document.getElementById('archiveNext');
+      const full = document.getElementById('archiveFull');
+      const save = document.getElementById('archiveSave');
+      let photos = [];
+      let request;
+
+      function showPhoto(index) {
+        if (!photos[index]) return;
+        choice.selectedIndex = index;
+        prev.disabled = index === 0;
+        next.disabled = index === photos.length - 1;
+        full.disabled = save.disabled = true;
+        status.textContent = 'Loading photo…';
+        img.alt = 'Archived ticket photo ' + (index + 1);
+        const path = photos[index].path;
+        staffPortal.showTicket(img, path);
+        staffPortal.ticketUrl(path).then(() => {
+          if (img.dataset.ticketPath === path) save.disabled = false;
+        }).catch(() => {
+          if (img.dataset.ticketPath === path) status.textContent = 'Could not load photo. Reopen the archive to retry.';
+        });
+      }
+      img.onload = () => {
+        full.disabled = !img.src.startsWith('blob:');
+        status.textContent = 'Photo ' + (choice.selectedIndex + 1) + ' of ' + photos.length;
+      };
+      img.onerror = () => { status.textContent = 'Preview unavailable. Download the photo to view it.'; };
+      choice.onchange = () => showPhoto(choice.selectedIndex);
+      prev.onclick = () => showPhoto(choice.selectedIndex - 1);
+      next.onclick = () => showPhoto(choice.selectedIndex + 1);
+      full.onclick = () => {
+        if (img.src.startsWith('blob:')) window.open(img.src, '_blank', 'noopener,noreferrer');
+      };
+      save.onclick = () => {
+        if (!img.src.startsWith('blob:')) return;
+        const link = document.createElement('a');
+        link.href = img.src;
+        link.download = 'ticket-' + photos[choice.selectedIndex].path.split('/').pop();
+        link.click();
+      };
+      dialog.onclose = () => {
+        request?.abort();
+        staffPortal.showTicket(img, '');
+        photos = [];
+        choice.replaceChildren();
+        viewer.hidden = true;
+      };
+      document.getElementById('openArchive').onclick = async () => {
+        const controller = new AbortController();
+        request = controller;
+        status.textContent = 'Loading archive…';
+        dialog.showModal();
+        try {
+          const response = await fetch('https://riteway-admin-api.onrender.com/tickets/archive', {
+            headers: await staffPortal.headers(), cache: 'no-store', redirect: 'error', signal: controller.signal
+          });
+          if (!response.ok) throw new Error();
+          const data = await response.json();
+          if (controller.signal.aborted) return;
+          photos = data.photos.map(item => ({
+            path: staffPortal.ticketPath({storagePath: item.storagePath}), date: item.createdAtISO
+          })).sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
+          if (photos.some(photo => !photo.path)) throw new Error();
+          if (!photos.length) {
+            status.textContent = 'No archived photos.';
+            return;
+          }
+          photos.forEach((photo, i) => choice.add(new Option((i + 1) + '. ' + formatShortDate(photo.date), i)));
+          viewer.hidden = false;
+          showPhoto(0);
+        } catch {
+          if (!controller.signal.aborted) status.textContent = 'Could not load the archive. Close and reopen to try again.';
+        }
+      };
+    }
+
     /* ---------- EVENT WIRING ---------- */
 
     window.addEventListener('load', async () => {
       await staffPortal.ready;
+      setupArchive();
       await loadTicketAliases();
       listenForTickets();
 
