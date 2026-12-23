@@ -927,7 +927,7 @@ document.addEventListener("DOMContentLoaded", function () {
   let loadsById = {};
   let currentUser = null;
   let selectedLoadId = null;
-  let gpsInterval = null;
+  let gpsSession = null;
   let loadsRef = null;
   let splashTimer = null;
   let currentPrimaryHandler = null;
@@ -956,7 +956,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const debug = document.getElementById("debug");
     const time = new Date().toLocaleTimeString();
     if (debug) {
-      debug.innerHTML += "<br>[" + time + "] " + msg;
+      debug.append(document.createElement("br"), "[" + time + "] " + msg);
       debug.scrollTop = debug.scrollHeight;
     }
     console.log(msg);
@@ -1065,6 +1065,42 @@ document.addEventListener("DOMContentLoaded", function () {
         Math.sin(dLon / 2);
     const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     return R * c;
+  }
+
+  function validPosition(lat, lng) {
+    return Number.isFinite(lat) && Math.abs(lat) <= 90 &&
+      Number.isFinite(lng) && Math.abs(lng) <= 180;
+  }
+
+  function validAccuracy(meters) {
+    return Number.isFinite(meters) && meters >= 0;
+  }
+
+  function verifiedPit(load) {
+    const ticket = load.ticketInfo;
+    if (!ticket || typeof ticket.ticketUploadedAt !== "string" ||
+        !Number.isFinite(Date.parse(ticket.ticketUploadedAt)) ||
+        !validPosition(ticket.pitLat, ticket.pitLng) ||
+        (ticket.pitAccuracyMeters !== undefined && !validAccuracy(ticket.pitAccuracyMeters))) {
+      return false;
+    }
+    const startedAt = load.loadTiming && load.loadTiming.startedAt;
+    return startedAt == null || Date.parse(startedAt) <= Date.parse(ticket.ticketUploadedAt);
+  }
+
+  // Use the same one-mile privacy radius as the driver app. Recheck on every
+  // fix, including when returning to the pit after a previously visible fix.
+  function customerPosition(load, pos, loc) {
+    if (load.status !== "en_route" || load.trackingPaused ||
+        (load.customerViewState && load.customerViewState !== "en_route") ||
+        !verifiedPit(load) || !validPosition(loc.lat, loc.lng) ||
+        !validAccuracy(pos.coords.accuracy) || !Number.isFinite(pos.timestamp) ||
+        pos.timestamp < Date.parse(load.ticketInfo.ticketUploadedAt)) return null;
+
+    const pit = load.ticketInfo;
+    const distance = computeDistanceMeters(loc.lat, loc.lng, pit.pitLat, pit.pitLng);
+    const buffer = 1609.344 + (pit.pitAccuracyMeters || 0) + pos.coords.accuracy;
+    return Number.isFinite(distance) && distance >= buffer ? loc : null;
   }
 
   // --- Splash screen ---
@@ -1190,6 +1226,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
   // --- Firebase: listen to auth state ---
   auth.onAuthStateChanged(function (user) {
+    if (currentUser !== user) stopGps();
     currentUser = user;
     if (user) {
       document.getElementById("authCard").style.display = "none";
@@ -1245,6 +1282,7 @@ document.addEventListener("DOMContentLoaded", function () {
       .equalTo(user.email);
 
     loadsRef.on("value", function (snapshot) {
+      if (currentUser !== user) return;
       if (inTicketCapture) {
         log("Loads update ignored (inTicketCapture=true)");
         return;
@@ -1256,6 +1294,10 @@ document.addEventListener("DOMContentLoaded", function () {
         loadsById[id] = val[id];
       });
 
+      if (gpsSession) {
+        const load = loadsById[gpsSession.deliveryId];
+        if (!load || (load.status !== "loading" && load.status !== "en_route")) stopGps();
+      }
       renderLoadsList();
 
       if (!hasAutoSelectedLoad) {
@@ -1265,6 +1307,13 @@ document.addEventListener("DOMContentLoaded", function () {
           selectLoad(firstId);
         }
       }
+    }, function () {
+      if (currentUser !== user) return;
+      stopGps();
+      loadsById = {};
+      selectLoad(null);
+      renderLoadsList();
+      setStatusText("Loads unavailable. Ask dispatch to check your driver access.");
     });
   }
 
@@ -1272,6 +1321,10 @@ document.addEventListener("DOMContentLoaded", function () {
     const badge = document.getElementById("loadCountBadge");
     if (!badge) return;
     badge.innerText = count + " active load" + (count === 1 ? "" : "s");
+  }
+
+  function safeLabel(value) {
+    return String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
   }
 
   function renderLoadsList() {
@@ -1368,15 +1421,15 @@ document.addEventListener("DOMContentLoaded", function () {
     const html =
       '<div>' +
       '<div class="detail-label">Delivery ID</div>' +
-      '<div class="detail-value">' + id + '</div>' +
+      '<div class="detail-value">' + safeLabel(id) + '</div>' +
       '<div class="detail-label">Customer</div>' +
-      '<div class="detail-value">' + (details.customerName || "—") + '</div>' +
+      '<div class="detail-value">' + safeLabel(details.customerName || "—") + '</div>' +
       '<div class="detail-label">Address</div>' +
-      '<div class="detail-value">' + (details.address || "—") + '</div>' +
+      '<div class="detail-value">' + safeLabel(details.address || "—") + '</div>' +
       '<div class="detail-label">Items</div>' +
-      '<div class="detail-value">' + (details.items || "—") + '</div>' +
+      '<div class="detail-value">' + safeLabel(details.items || "—") + '</div>' +
       '<div class="detail-label">Status</div>' +
-      '<div class="detail-value">' + statusLabel(status) + '</div>' +
+      '<div class="detail-value">' + safeLabel(statusLabel(status)) + '</div>' +
       '</div>';
 
     document.getElementById("loadDetails").innerHTML = html;
@@ -1405,7 +1458,7 @@ document.addEventListener("DOMContentLoaded", function () {
     } else if (status === "en_route") {
       if (ticketSection) ticketSection.style.display = "none";
       setPrimaryButton("Complete Delivery", completeSelected);
-      setStatusText("En route to customer…");
+      setStatusText(verifiedPit(obj) ? "En route to customer…" : "En route. Pit GPS unavailable; customer location hidden.");
       ensureGpsRunning(id);
     } else if (status === "complete") {
       if (ticketSection) ticketSection.style.display = "none";
@@ -1430,104 +1483,61 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 
   function stopGps() {
-    if (gpsInterval) {
-      clearInterval(gpsInterval);
-      gpsInterval = null;
-      log("GPS interval stopped");
-    }
+    if (!gpsSession) return;
+    const session = gpsSession;
+    gpsSession = null;
+    clearInterval(session.timer);
+    log("GPS interval stopped");
   }
 
   function ensureGpsRunning(deliveryId) {
-    if (!deliveryId) return;
-
-    if (gpsInterval && gpsInterval._forId === deliveryId) return;
-
+    if (!deliveryId || (gpsSession && gpsSession.deliveryId === deliveryId)) return;
     stopGps();
+    const session = { deliveryId, timer: null, reading: false };
+    gpsSession = session;
 
-    function sendGpsOnce() {
-      getCurrentPositionPromise({ enableHighAccuracy: true, timeout: 10000 })
-        .then(function (pos) {
-          const loc = {
-            lat: pos.coords.latitude,
-            lng: pos.coords.longitude,
-            ts: new Date().toISOString()
-          };
+    async function sendGpsOnce() {
+      if (gpsSession !== session || session.reading) return;
+      session.reading = true;
+      const deliveryRef = db.ref("deliveries/" + deliveryId);
+      try {
+        const pos = await getCurrentPositionPromise({ enableHighAccuracy: true, timeout: 10000 });
+        // An older read must not republish a pin after a switch, logout or completion.
+        if (gpsSession !== session || !currentUser || selectedLoadId !== deliveryId) return;
+        const load = loadsById[deliveryId];
+        if (!load || (load.status !== "loading" && load.status !== "en_route")) return;
+        const loc = {
+          lat: pos.coords.latitude,
+          lng: pos.coords.longitude,
+          ts: new Date().toISOString()
+        };
 
-          const deliveryRef = db.ref("deliveries/" + deliveryId);
-
-          // update in-app driver map
-          updateDriverMapPosition(loc);
-
-          // Update in-app directions step if route exists
-          if (deliveryId === selectedLoadId) {
-            maybeAdvanceStepWithLocation(loc);
-          }
-
-          // internal dispatch location
-          deliveryRef.child("location")
-            .set(loc)
-            .then(function () {
-              log(
-                "GPS sent for " +
-                deliveryId +
-                ": " +
-                loc.lat.toFixed(4) +
-                ", " +
-                loc.lng.toFixed(4)
-              );
-            })
-            .catch(function (err) {
-              log("ERROR sending GPS: " + err.message);
-            });
-
-          const obj = loadsById[deliveryId] || {};
-          const ticketInfo = obj.ticketInfo;
-
-          // CUSTOMER VISIBILITY RULES
-          if (!ticketInfo || !ticketInfo.ticketUploadedAt) {
-            log("customerLocation: CLEAR (no ticket yet) for " + deliveryId);
-            deliveryRef.child("customerLocation").set(null).catch(function (err) {
-              log("ERROR clearing customerLocation (no ticket): " + err.message);
-            });
-          } else if (ticketInfo.pitLat != null && ticketInfo.pitLng != null) {
-            const dist = computeDistanceMeters(
-              loc.lat,
-              loc.lng,
-              ticketInfo.pitLat,
-              ticketInfo.pitLng
-            );
-            const ONE_MILE_METERS = 1609.34;
-
-            log("customerLocation: distance from pit = " + dist.toFixed(1) + "m for " + deliveryId);
-
-            if (dist >= ONE_MILE_METERS) {
-              log("customerLocation: SET (beyond 1 mile) for " + deliveryId);
-              deliveryRef.child("customerLocation").set(loc).catch(function (err) {
-                log("ERROR setting customerLocation: " + err.message);
-              });
-            } else {
-              log("customerLocation: CLEAR (inside 1 mile) for " + deliveryId);
-              deliveryRef.child("customerLocation").set(null).catch(function (err) {
-                log("ERROR clearing customerLocation (inside radius): " + err.message);
-              });
-            }
-          } else {
-            // ticket uploaded but no pit coords
-            log("customerLocation: SET (ticket uploaded, no pit coords) for " + deliveryId);
-            deliveryRef.child("customerLocation").set(loc).catch(function (err) {
-              log("ERROR setting customerLocation (no pit coords): " + err.message);
-            });
-          }
-        })
-        .catch(function (err) {
-          log("GPS ERROR: " + err.message);
-          setStatusText("GPS error: " + err.message);
+        if (!validPosition(loc.lat, loc.lng)) throw new Error("No valid position available.");
+        // Dispatch must still receive valid positions even if sharing is blocked.
+        deliveryRef.child("location").set(loc).catch(function (err) {
+          log("ERROR sending dispatch GPS: " + err.message);
         });
+        const customer = inTicketCapture ? null : customerPosition(load, pos, loc);
+        deliveryRef.child("customerLocation").set(customer).catch(function (err) {
+          log("ERROR updating customer location: " + err.message);
+        });
+
+        updateDriverMapPosition(loc);
+        maybeAdvanceStepWithLocation(loc);
+      } catch (err) {
+        if (gpsSession !== session) return;
+        deliveryRef.child("customerLocation").set(null).catch(function (error) {
+          log("ERROR clearing customer location: " + error.message);
+        });
+        log("GPS ERROR: " + err.message);
+        setStatusText("GPS error: " + err.message);
+      } finally {
+        session.reading = false;
+      }
     }
 
     sendGpsOnce();
-    gpsInterval = setInterval(sendGpsOnce, 5000);
-    gpsInterval._forId = deliveryId;
+    session.timer = setInterval(sendGpsOnce, 5000);
     log("GPS interval started for " + deliveryId);
   }
 
@@ -1561,24 +1571,29 @@ document.addEventListener("DOMContentLoaded", function () {
     const obj = loadsById[id];
     const details = obj.details || {};
 
-    if (
-      currentUser &&
-      (!details.assignedDriverEmail || details.assignedDriverEmail !== currentUser.email)
-    ) {
-      db.ref("deliveries/" + id + "/details/assignedDriverEmail")
-        .set(currentUser.email);
+    if (!currentUser || !currentUser.email || details.assignedDriverEmail !== currentUser.email) {
+      setStatusText("Ask dispatch to assign this load to your account.");
+      return;
     }
 
     inTicketCapture = true;
     if (loadsRef) loadsRef.off();
 
-    db.ref("deliveries/" + id + "/status")
-      .set("loading")
+    const startedAt = new Date().toISOString();
+    db.ref("deliveries/" + id)
+      .update({
+        status: "loading",
+        "loadTiming/startedAt": startedAt,
+        customerLocation: null,
+        customerViewState: "loading"
+      })
       .then(function () {
+        if (selectedLoadId !== id || !loadsById[id]) return;
         log("Status for " + id + " set to loading");
         setStatusText("Loading at pit / getting ticket…");
-        if (!loadsById[id]) loadsById[id] = {};
-        loadsById[id].status = "loading";
+        Object.assign(loadsById[id], {
+          status: "loading", loadTiming: { startedAt }, customerLocation: null, customerViewState: "loading"
+        });
         selectLoad(id);
         ensureGpsRunning(id);
         enableWakeLock();
@@ -1632,16 +1647,17 @@ document.addEventListener("DOMContentLoaded", function () {
           enableHighAccuracy: true,
           timeout: 15000
         });
-        pitLocation = {
-          lat: pos.coords.latitude,
-          lng: pos.coords.longitude
-        };
-        log(
-          "Upload: got pit location " +
-          pitLocation.lat +
-          ", " +
-          pitLocation.lng
-        );
+        const load = loadsById[id];
+        const startedAt = load && load.loadTiming && load.loadTiming.startedAt;
+        if (validPosition(pos.coords.latitude, pos.coords.longitude) &&
+            validAccuracy(pos.coords.accuracy) && Number.isFinite(pos.timestamp) &&
+            (startedAt == null || pos.timestamp >= Date.parse(startedAt))) {
+          pitLocation = {
+            lat: pos.coords.latitude,
+            lng: pos.coords.longitude,
+            accuracy: pos.coords.accuracy
+          };
+        }
       } catch (geoErr) {
         log("Upload: could not get pit location: " + geoErr.message);
       }
@@ -1666,11 +1682,8 @@ document.addEventListener("DOMContentLoaded", function () {
       };
 
       log("Upload: sending to Firebase Storage at " + storagePath);
-      const snapshot = await storageRef.put(file, metadata);
+      await storageRef.put(file, metadata);
       log("Upload: storage.put completed");
-
-      const downloadUrl = await snapshot.ref.getDownloadURL();
-      log("Upload: got download URL");
 
       if (statusEl) statusEl.textContent = "Saving ticket record…";
 
@@ -1681,34 +1694,39 @@ document.addEventListener("DOMContentLoaded", function () {
         deliveryId: id,
         createdAt: now.getTime(),
         createdAtISO: now.toISOString(),
-        storagePath: storagePath,
-        downloadUrl: downloadUrl
+        storagePath: storagePath
       };
 
       await db.ref("scaleTicketsMetadata/" + ticketId).set(ticketRecord);
       log("Upload: ticket metadata saved");
 
       const ticketInfo = {
+        ticketId,
         pitLat: pitLocation ? pitLocation.lat : null,
         pitLng: pitLocation ? pitLocation.lng : null,
         ticketUploadedAt: now.toISOString()
       };
 
-      await db.ref("deliveries/" + id + "/ticketInfo").set(ticketInfo);
-      log("Upload: ticketInfo saved on delivery");
-
-      if (!loadsById[id]) loadsById[id] = {};
-      loadsById[id].ticketInfo = ticketInfo;
-
-      await db.ref("deliveries/" + id + "/status").set("en_route");
-      loadsById[id].status = "en_route";
+      if (pitLocation) ticketInfo.pitAccuracyMeters = pitLocation.accuracy;
+      const load = loadsById[id];
+      if (!load || currentUser !== user || selectedLoadId !== id) return;
+      const canTrack = pitLocation && !load.trackingPaused;
+      const changes = {
+        ticketInfo,
+        status: "en_route",
+        customerLocation: null,
+        customerViewState: canTrack ? "en_route" : "loading"
+      };
+      await db.ref("deliveries/" + id).update(changes);
+      if (currentUser !== user || selectedLoadId !== id) return;
+      Object.assign(load, changes);
       log("Upload: status updated to en_route");
 
       if (statusEl) {
         statusEl.textContent =
           "Ticket uploaded. You are now en route to customer.";
       }
-      setStatusText("En route to customer…");
+      setStatusText(canTrack ? "En route to customer…" : "En route. Customer location hidden.");
       setPrimaryButton("Complete Delivery", completeSelected);
       showToast("Scale ticket uploaded ✔");
 
@@ -1740,8 +1758,9 @@ document.addEventListener("DOMContentLoaded", function () {
     if (!selectedLoadId || !loadsById[selectedLoadId]) return;
     const id = selectedLoadId;
 
-    db.ref("deliveries/" + id + "/status")
-      .set("complete")
+    stopGps();
+    db.ref("deliveries/" + id)
+      .update({ status: "complete", customerViewState: "complete", customerLocation: null })
       .then(function () {
         log("Status for " + id + " set to complete");
         setStatusText("Delivery complete");
@@ -1759,16 +1778,6 @@ document.addEventListener("DOMContentLoaded", function () {
         log("ERROR clearing location: " + err.message);
       });
 
-    db.ref("deliveries/" + id + "/customerLocation")
-      .remove()
-      .then(function () {
-        log("customerLocation cleared for " + id);
-      })
-      .catch(function (err) {
-        log("ERROR clearing customerLocation: " + err.message);
-      });
-
-    stopGps();
     releaseWakeLock();
     inTicketCapture = false;
     if (currentUser) subscribeToLoadsForUser(currentUser);

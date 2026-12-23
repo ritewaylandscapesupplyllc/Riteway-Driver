@@ -1,0 +1,416 @@
+:root {
+  color-scheme: dark;
+  --bg: #0a1119;
+  --surface: #141f2b;
+  --inset: #0e1823;
+  --line: #314152;
+  --control: #63798f;
+  --text: #f5f8fc;
+  --muted: #becbd9;
+  --accent: #49e2be;
+  --accent-soft: #143b39;
+  --radius: 22px;
+  --page-gutter: clamp(14px, 4vw, 56px);
+  --layout: min(1176px, 100% - 2 * var(--page-gutter));
+  --fab-gap: clamp(12px, 3vw, 28px);
+  --fab-bottom: calc(var(--fab-gap) + env(safe-area-inset-bottom));
+  --display: 'Sora', 'Avenir Next', 'Segoe UI', system-ui, sans-serif;
+  font: 100%/1.5 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+}
+
+* { box-sizing: border-box; }
+body, h1, h2, p, dl, dd { margin: 0; }
+body { min-height: 100vh; min-height: 100svh; }
+h1, h2 {
+  font-family: var(--display);
+  line-height: 1.12;
+  letter-spacing: -.035em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+h1 { font-size: clamp(2rem, 4.4vw, 3.55rem); }
+h2 { font-size: clamp(1.5rem, 3vw, 2rem); }
+.icon {
+  width: 1.4em;
+  height: 1.4em;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.masthead { background: #080f17; border-bottom: 1px solid var(--line); }
+.logo-wrapper {
+  width: var(--layout);
+  min-height: 84px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+}
+/* The transparent margins in the square logo file are cropped, not stretched. */
+.brand-logo {
+  display: block;
+  width: clamp(115px, 18vw, 176px);
+  max-width: 45%;
+  aspect-ratio: 3.45;
+  object-fit: cover;
+}
+.brand-service {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  font-size: 1.05rem;
+  color: var(--muted);
+}
+.brand-service .icon { color: var(--accent); }
+
+/* A single lookup surface changes to order summary + delivery panel when
+   the tracker has validated an ID. The script still owns status visibility. */
+.app-shell {
+  width: var(--layout);
+  margin: clamp(26px, 6vh, 60px) auto 0;
+  padding-bottom: calc(88px + var(--fab-bottom));
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 22px;
+  align-items: start;
+  position: relative;
+}
+.card {
+  min-width: 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.top-ui { padding: clamp(20px, 2.35vw, 34px); }
+.welcome-art, .welcome-text, .hint { display: none; }
+.tracking-text { display: inline; font-size: .94em; }
+.top-ui h1 { font-size: clamp(1.85rem, 3.1vw, 2.6rem); margin-bottom: 22px; }
+.top-ui label {
+  display: block;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.inputs-row, .chat-compose {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+}
+input[type="text"], button:where(:not(#map *)) {
+  font: inherit;
+  font-size: 1.0625rem;
+  min-width: 0;
+  min-height: 54px;
+  border: 1px solid transparent;
+  border-radius: 13px;
+  padding: 12px 16px;
+}
+input[type="text"] {
+  width: 100%;
+  background: var(--inset);
+  border-color: var(--control);
+  color: var(--text);
+  font-size: 1.125rem;
+  caret-color: var(--accent);
+}
+#deliveryId { text-transform: uppercase; letter-spacing: .045em; font-weight: 600; }
+input::placeholder {
+  color: #aebdce;
+  opacity: 1;
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: 0;
+}
+button:where(:not(#map *)) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  cursor: pointer;
+  font-weight: 650;
+  line-height: 1.35;
+  background: var(--accent);
+  color: #061915;
+  touch-action: manipulation;
+}
+button:where(:not(#map *)):hover:enabled { background-color: #74f0d3; }
+button:where(:not(#map *)):active:enabled { background-color: #36c3a3; }
+button:where(:not(#map *)):disabled, input:disabled { opacity: .62; cursor: not-allowed; }
+input:focus { border-color: var(--accent); }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+button:focus-visible { outline-color: var(--text); }
+.track-action .icon { width: 1.25em; height: 1.25em; }
+#lookupStatus:not(:empty) {
+  color: #ffda9c;
+  margin-top: 12px;
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+}
+.details { margin-top: 24px; overflow-wrap: anywhere; }
+.arrival {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 14px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.arrival .icon { margin-top: 2px; }
+.eta-label { font-size: 1rem; font-weight: 600; }
+.eta-value {
+  display: block;
+  margin-top: 4px;
+  font-size: clamp(1.14rem, 1.7vw, 1.4rem);
+  line-height: 1.35;
+  color: var(--text);
+  font-weight: 650;
+}
+.order-data div { padding: 14px 2px; }
+.order-data div:first-child { padding-top: 20px; }
+.order-data div:last-child { padding-bottom: 0; }
+.order-data div + div { border-top: 1px solid var(--line); }
+.order-data dt { font-size: 1rem; color: var(--muted); }
+.order-data dd { font-size: 1.125rem; font-weight: 550; margin-top: 3px; }
+
+/* Keep the map measurable during Google Maps initialization. */
+@supports selector(:has(*)) {
+  .app-shell:not(:has(#details[style*="block"])) {
+    grid-template-columns: minmax(0, .95fr) minmax(0, 1.3fr);
+    background: linear-gradient(100deg, #141f2b 35%, #122631 100%);
+    border-radius: clamp(20px, 3vw, 36px);
+    border: 1px solid var(--line);
+    box-shadow: 0 24px 80px #03081055;
+    margin: clamp(26px, 9vh, 112px) auto 32px;
+    min-height: clamp(430px, 40vw, 550px);
+    padding: 0;
+    gap: 0;
+    align-items: center;
+  }
+  .app-shell:not(:has(#details[style*="block"])) .map-card {
+    position: absolute;
+    width: 59%;
+    height: 100%;
+    overflow: hidden;
+    visibility: hidden;
+    opacity: 0;
+    right: 0;
+    top: 0;
+    pointer-events: none;
+  }
+  .top-ui:not(:has(#details[style*="block"])) {
+    background: transparent;
+    border: none;
+    padding: clamp(28px, 4.7vw, 64px) 0 clamp(28px, 4.7vw, 64px) clamp(28px, 4.7vw, 64px);
+  }
+  .top-ui:not(:has(#details[style*="block"])) h1 {
+    font-size: clamp(2.25rem, 4.7vw, 3.7rem);
+    margin: 0;
+  }
+  .top-ui:not(:has(#details[style*="block"])) .hint {
+    display: block;
+    color: var(--muted);
+    margin: 16px 0 28px;
+    max-width: 38ch;
+    text-wrap: pretty;
+    font-size: 1.125rem;
+  }
+  .top-ui:not(:has(#details[style*="block"])) .inputs-row { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .top-ui:not(:has(#details[style*="block"])) .tracking-text { display: none; }
+  .top-ui:not(:has(#details[style*="block"])) .welcome-text { display: inline; }
+  .top-ui:not(:has(#details[style*="block"])) :is(#deliveryId, .track-action) { min-height: 58px; font-size: 1.125rem; }
+  .top-ui:not(:has(#details[style*="block"])) + .welcome-art { display: block; min-width: 0; }
+  .welcome-art img { display: block; width: 100%; height: auto; }
+}
+
+/* Track, pre-departure and completed views. */
+.map-card { padding: 10px; }
+.map-wrapper, .loading-wrapper, .completed-wrapper { border-radius: calc(var(--radius) - 9px); overflow: hidden; }
+#map { width: 100%; height: clamp(520px, 67vh, 720px); background-color: var(--inset); color: #142431; }
+.loading-wrapper, .completed-wrapper {
+  display: none;
+  min-height: clamp(500px, 64vh, 680px);
+  padding: clamp(16px, 3.3vw, 40px);
+  background: var(--inset);
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.loading-wrapper img { display: block; width: min(100%, 445px); height: auto; margin-bottom: 8px; }
+.loading-wrapper p, .completed-subtitle {
+  font-size: 1.125rem;
+  color: var(--muted);
+  line-height: 1.5;
+  max-width: 38ch;
+  text-wrap: balance;
+  margin: 12px auto 0;
+}
+.completed-inner { max-width: 100%; }
+.completed-mark {
+  display: block;
+  color: var(--accent);
+  background: var(--accent-soft);
+  width: 82px;
+  height: 82px;
+  border-radius: 50%;
+  padding: 16px;
+  margin: 0 auto 22px;
+}
+.completed-pill { color: var(--accent); font-size: 1.125rem; font-weight: 600; margin-top: 8px; overflow-wrap: anywhere; }
+.completed-review-btn { margin-top: 24px; }
+#fullscreenToggle {
+  display: none;
+  margin-top: 10px;
+  width: 100%;
+  color: var(--text);
+  background: var(--inset);
+  border-color: var(--control);
+  min-height: 48px;
+}
+body.fullscreen-active { overflow: hidden; }
+body.fullscreen-active :is(.masthead, .top-ui, .chat-widget, .welcome-art) { display: none; }
+body.fullscreen-active .app-shell { margin: 0; padding: 0; }
+body.fullscreen-active .card.map-card {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  z-index: 9999;
+  border: 0;
+  border-radius: 0;
+}
+body.fullscreen-active .map-wrapper, body.fullscreen-active #map { height: 100%; border-radius: 0; }
+body.fullscreen-active #fullscreenToggle {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 10px);
+  right: 12px;
+  width: auto;
+  margin: 0;
+  box-shadow: 0 6px 16px #080f175c;
+}
+
+/* The message panel sits above the launcher even on small, landscape phones. */
+.chat-widget {
+  position: fixed;
+  right: var(--fab-gap);
+  bottom: var(--fab-bottom);
+  z-index: 10030;
+  max-width: calc(100% - 2 * var(--fab-gap));
+}
+.chat-card {
+  display: none;
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 10px);
+  width: min(410px, 100vw - 2 * var(--fab-gap));
+  max-height: calc(100vh - 102px);
+  max-height: calc(100dvh - var(--fab-bottom) - 84px);
+  overflow-y: auto;
+  background: var(--surface);
+  padding: 16px;
+  border: 1px solid var(--control);
+  border-radius: 20px;
+  box-shadow: 0 12px 50px #03081099;
+}
+.chat-card.open { display: flex; flex-direction: column; gap: 12px; }
+.chat-header, .chat-header-actions { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.chat-header { flex-wrap: wrap; }
+.chat-header h2 { font-size: 1.25rem; }
+.chat-header-actions { margin-left: auto; }
+.chat-status { color: var(--muted); font-size: .9375rem; }
+.chat-close-btn {
+  background: var(--inset);
+  color: var(--text);
+  border-color: var(--control);
+  min-height: 44px;
+  min-width: 44px;
+  padding: 6px;
+}
+.chat-close-btn:hover:enabled { background: var(--line); }
+.chat-messages {
+  padding: 14px;
+  background: var(--inset);
+  border-radius: 13px;
+  border: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 340px;
+  min-height: 88px;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+}
+.chat-empty { text-align: center; color: var(--muted); margin: auto; max-width: 26ch; }
+.chat-message { max-width: 90%; padding: 10px 12px; border-radius: 14px; }
+.chat-message.customer { align-self: flex-end; background: var(--accent-soft); border-bottom-right-radius: 3px; }
+.chat-message.dispatch { align-self: flex-start; background: #253444; border-bottom-left-radius: 3px; }
+.chat-meta { margin-top: 6px; color: var(--muted); font-size: .875rem; }
+.chat-compose input[type="text"], .chat-compose button { font-size: 1rem; min-height: 48px; padding: 10px 12px; }
+.chat-fab { min-height: 54px; border-radius: 30px; padding: 12px 22px; box-shadow: 0 8px 28px #03081080; }
+
+@media (max-width: 910px) {
+  .app-shell { grid-template-columns: minmax(0, 1fr); max-width: 680px; gap: 16px; margin-top: 20px; }
+  .logo-wrapper { max-width: 680px; min-height: 70px; }
+  .app-shell:not(:has(#details[style*="block"])) {
+    grid-template-columns: minmax(0, 1fr);
+    margin: 24px auto;
+    max-width: 540px;
+    min-height: 0;
+    background: linear-gradient(0deg, var(--surface) 55%, #122631 100%);
+  }
+  .app-shell:not(:has(#details[style*="block"])) .map-card { width: 100%; }
+  .top-ui:not(:has(#details[style*="block"])) { padding: 8px clamp(20px, 6vw, 38px) 32px; }
+  .top-ui:not(:has(#details[style*="block"])) h1 { font-size: clamp(1.55rem, 7vw, 2.25rem); }
+  .top-ui:not(:has(#details[style*="block"])) .hint { margin: 10px 0 18px; font-size: 1.0625rem; }
+  .welcome-art { grid-row: 1; padding-top: 6px; }
+  .welcome-art img { max-height: min(32svh, 260px); object-fit: contain; }
+  #map, .completed-wrapper, .loading-wrapper { height: auto; min-height: 0; }
+  #map { height: clamp(340px, 51svh, 500px); }
+  .completed-wrapper { padding: 36px 14px; }
+  .loading-wrapper { padding: 8px 12px 20px; }
+  .loading-wrapper img { width: min(100%, 360px); }
+}
+@media (max-width: 560px) {
+  .brand-service { font-size: .95rem; gap: 5px; }
+  .logo-wrapper { min-height: 64px; }
+  .app-shell, .app-shell:not(:has(#details[style*="block"])) { margin-top: 14px; }
+  .top-ui { padding: 18px; }
+  .top-ui h1 { margin-bottom: 14px; }
+  .top-ui:not(:has(#details[style*="block"])) { padding-bottom: 22px; }
+  .top-ui:not(:has(#details[style*="block"])) .inputs-row { gap: 10px; }
+  .inputs-row { gap: 8px; }
+  .track-action { padding-inline: 14px; }
+  .details { margin-top: 16px; }
+  .arrival { padding: 12px; gap: 9px; }
+  .order-data div, .order-data div:first-child { padding: 12px 0; }
+  .order-data div:last-child { padding-bottom: 0; }
+  .order-data dd { font-size: 1.0625rem; margin-top: 0; }
+  .map-card { padding: 7px; }
+  .chat-card { padding: 12px; }
+  .chat-fab { min-height: 50px; }
+}
+@media (max-width: 360px) {
+  .brand-service .icon, .top-ui:has(#details[style*="block"]) .track-action .icon { display: none; }
+  .chat-header h2 { font-size: 1.0625rem; }
+  .chat-header { gap: 6px; }
+  .chat-card.open { gap: 8px; }
+  input[type="text"] { padding-inline: 10px; }
+}
+@media (max-height: 660px) and (max-width: 910px) {
+  .welcome-art img { max-height: 22svh; }
+}
+@media (max-height: 460px) {
+  .chat-card { max-height: calc(100dvh - 2 * var(--fab-bottom)); }
+  .chat-card.open { bottom: 0; z-index: 1; }
+  .chat-header { position: sticky; top: 0; background: var(--surface); }
+}

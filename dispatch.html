@@ -6,811 +6,164 @@
   <title>Riteway Dispatch Dashboard</title>
   <meta name="viewport" content="width=device-width, initial-scale=1">
 
-  <!-- Firebase -->
-  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
 
   <!-- Google Maps -->
   <script async defer
   src="https://maps.googleapis.com/maps/api/js?key=AIzaSyA955mtbdY2qg_kvyLxWOV1yWN5NYenHcI&libraries=geometry&loading=async">
 </script>
 
-  <style>
-    :root {
-      --bg: #050608;
-      --bg-elevated: #15191f;
-      --bg-elevated-soft: #1b2129;
-      --accent: #12C3A0;
-      --accent-soft: rgba(18,195,160,0.18);
-      --text: #f5f7fb;
-      --text-muted: #a6afb8;
-      --border-subtle: #252c35;
-      --shadow-soft: 0 18px 40px rgba(0, 0, 0, 0.55);
-      --radius-lg: 18px;
-      --radius-pill: 999px;
-      --danger: #ff7979;
-      --success: #2ecc71;
-      --warning: #f1c40f;
-    }
-
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    body {
-      margin: 0;
-      min-height: 100vh;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      background: radial-gradient(circle at top, #151a20 0, #050608 55%, #020203 100%);
-      color: var(--text);
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      position: relative;
-      overflow-x: hidden;
-    }
-
-    body::before {
-      content: "";
-      position: fixed;
-      inset: 0;
-      background-image: url("riteway-logo-watermark.png");
-      background-repeat: no-repeat;
-      background-position: center;
-      background-size: min(55vw, 520px);
-      opacity: 0.04;
-      pointer-events: none;
-      z-index: 0;
-    }
-
-    /* HEADER */
-
-    .header-row {
-      position: relative;
-      z-index: 2;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 2px;
-    }
-
-    .header-left {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .brand-lockup {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .brand-logo {
-      width: 140px;
-      height: auto;
-      filter: drop-shadow(0 0 12px rgba(0,0,0,0.7));
-    }
-
-    .brand-text {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-
-    .brand-title {
-      text-transform: uppercase;
-      letter-spacing: 0.16em;
-      font-size: 0.86rem;
-      color: var(--accent);
-    }
-
-    .brand-subtitle {
-      font-size: 0.8rem;
-      color: var(--text-muted);
-    }
-
-    .header-badge {
-      padding: 6px 12px;
-      border-radius: var(--radius-pill);
-      border: 1px solid var(--accent-soft);
-      background: rgba(5, 8, 11, 0.86);
-      font-size: 0.75rem;
-      color: var(--text-muted);
-    }
-
-    /* LAYOUT */
-
-    .app-shell {
-      position: relative;
-      z-index: 1;
-      display: grid;
-      grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.4fr);
-      gap: 14px;
-      align-items: stretch;
-    }
-
-    .left-column {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    @media (max-width: 960px) {
-      .app-shell {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    /* CARDS */
-
-    .card {
-      background: linear-gradient(135deg, rgba(255,255,255,0.04), rgba(0,0,0,0.78));
-      border-radius: var(--radius-lg);
-      border: 1px solid var(--border-subtle);
-      box-shadow: var(--shadow-soft);
-      backdrop-filter: blur(16px);
-      padding: 14px 14px 12px;
-    }
-
-    .map-card {
-      padding: 10px;
-    }
-
-    .section-title-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 6px;
-    }
-
-    .section-title {
-      font-size: 0.9rem;
-      text-transform: uppercase;
-      letter-spacing: 0.12em;
-      color: var(--text-muted);
-    }
-
-    .pill {
-      padding: 4px 10px;
-      border-radius: var(--radius-pill);
-      border: 1px solid var(--border-subtle);
-      font-size: 0.75rem;
-      color: var(--text-muted);
-      background: rgba(5, 8, 11, 0.9);
-      white-space: nowrap;
-    }
-
-    /* FORM */
-
-    .new-load-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 8px;
-      margin-top: 6px;
-    }
-
-    .new-load-grid .full-span {
-      grid-column: 1 / -1;
-    }
-
-    .field-label {
-      font-size: 0.72rem;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--text-muted);
-      margin-bottom: 2px;
-    }
-
-    .field-input {
-      width: 100%;
-      border-radius: 10px;
-      border: 1px solid var(--border-subtle);
-      background: rgba(5, 8, 11, 0.95);
-      padding: 6px 9px;
-      font-size: 0.8rem;
-      color: var(--text);
-      outline: none;
-    }
-
-    .field-input:focus {
-      border-color: var(--accent);
-      box-shadow: 0 0 0 1px var(--accent-soft);
-    }
-
-    .new-load-actions {
-      margin-top: 10px;
-      display: flex;
-      justify-content: flex-end;
-      gap: 6px;
-    }
-
-    .btn-primary {
-      border: none;
-      border-radius: var(--radius-pill);
-      padding: 8px 16px;
-      font-size: 0.82rem;
-      font-weight: 600;
-      cursor: pointer;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      background: linear-gradient(135deg, var(--accent), #12e1b5);
-      color: #031210;
-      box-shadow: 0 10px 24px rgba(18, 195, 160, 0.45);
-    }
-
-    .btn-primary:active {
-      transform: translateY(1px);
-      box-shadow: none;
-    }
-
-    .btn-secondary {
-      border-radius: var(--radius-pill);
-      border: 1px solid var(--border-subtle);
-      background: rgba(5,8,11,0.9);
-      color: var(--text-muted);
-      font-size: 0.78rem;
-      padding: 8px 14px;
-      cursor: pointer;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-    }
-
-    .btn-secondary:active {
-      transform: translateY(1px);
-      box-shadow: none;
-    }
-
-    .new-load-hint {
-      margin-top: 4px;
-      font-size: 0.72rem;
-      color: var(--text-muted);
-    }
-
-    /* STATS */
-
-    .stats-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 6px;
-      margin-top: 6px;
-    }
-
-    .stat-pill {
-      flex: 1 1 110px;
-      padding: 8px 10px;
-      border-radius: 12px;
-      border: 1px solid rgba(255,255,255,0.06);
-      background: rgba(5, 8, 11, 0.9);
-      font-size: 0.78rem;
-    }
-
-    .stat-label {
-      color: var(--text-muted);
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      font-size: 0.65rem;
-      margin-bottom: 2px;
-    }
-
-    .stat-value {
-      font-weight: 600;
-      color: var(--accent);
-    }
-
-    .stat-sub {
-      font-size: 0.7rem;
-      color: var(--text-muted);
-      margin-top: 2px;
-    }
-
-    /* TABLE */
-
-    .deliveries-table-wrapper {
-      margin-top: 6px;
-      max-height: 480px;
-      overflow-y: auto;
-      border-radius: 12px;
-      border: 1px solid rgba(255,255,255,0.06);
-      background: rgba(6, 9, 13, 0.95);
-    }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.78rem;
-    }
-
-    thead {
-      position: sticky;
-      top: 0;
-      background: rgba(4, 7, 11, 0.98);
-      z-index: 2;
-    }
-
-    th, td {
-      padding: 6px 8px;
-      text-align: left;
-      border-bottom: 1px solid rgba(255,255,255,0.04);
-    }
-
-    th {
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.09em;
-      font-size: 0.7rem;
-      color: var(--text-muted);
-    }
-
-    tr:nth-child(even) td {
-      background: rgba(255,255,255,0.01);
-    }
-
-    tr:hover td {
-      background: rgba(18,195,160,0.12);
-    }
-
-    .status-pill {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      border-radius: 999px;
-      padding: 2px 8px;
-      font-size: 0.68rem;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-    }
-
-    .status-loading {
-      background: rgba(241,196,15,0.13);
-      color: #f1c40f;
-      border: 1px solid rgba(241,196,15,0.4);
-    }
-
-    .status-en_route {
-      background: rgba(18,195,160,0.14);
-      color: var(--accent);
-      border: 1px solid rgba(18,195,160,0.5);
-    }
-
-    .status-complete {
-      background: rgba(46,204,113,0.16);
-      color: var(--success);
-      border: 1px solid rgba(46,204,113,0.5);
-    }
-
-    .status-unknown {
-      background: rgba(149,165,166,0.16);
-      color: var(--text-muted);
-      border: 1px solid rgba(149,165,166,0.4);
-    }
-
-    .driver-input {
-      width: 100%;
-      border-radius: 999px;
-      border: 1px solid rgba(255,255,255,0.08);
-      background: rgba(4,7,11,0.96);
-      color: var(--text);
-      font-size: 0.76rem;
-      padding: 3px 7px;
-      outline: none;
-    }
-
-    .driver-input:focus {
-      border-color: var(--accent);
-      box-shadow: 0 0 0 1px var(--accent-soft);
-    }
-
-    .eta-cell {
-      white-space: nowrap;
-      font-size: 0.74rem;
-    }
-
-    .delivery-id {
-      font-family: "JetBrains Mono", SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-      font-size: 0.75rem;
-      color: var(--accent);
-    }
-
-    .action-btn {
-      border-radius: 999px;
-      border: 1px solid transparent;
-      font-size: 0.68rem;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      padding: 3px 8px;
-      cursor: pointer;
-      background: rgba(5,8,11,0.9);
-      margin-right: 4px;
-    }
-
-    .action-btn-edit {
-      border-color: rgba(18,195,160,0.5);
-      color: var(--accent);
-      background: rgba(18,195,160,0.12);
-    }
-
-    .action-btn-delete {
-      border-color: rgba(255,121,121,0.6);
-      color: var(--danger);
-      background: rgba(255,121,121,0.12);
-    }
-
-    /* MAP */
-
-    #map {
-      width: 100%;
-      height: 520px;
-      border-radius: 14px;
-      border: 1px solid var(--border-subtle);
-    }
-
-    .map-legend {
-      margin-top: 8px;
-      font-size: 0.72rem;
-      color: var(--text-muted);
-      display: flex;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-
-    .legend-item {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-    }
-
-    .legend-dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 999px;
-      background: var(--accent);
-      box-shadow: 0 0 6px rgba(18,195,160,0.7);
-    }
-
-    .legend-dest {
-      width: 10px;
-      height: 10px;
-      border-radius: 2px;
-      border: 2px solid var(--accent);
-      background: #333;
-    }
-
-    /* FILTERS */
-
-    .filter-row {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 6px;
-      flex-wrap: wrap;
-      margin-top: 6px;
-    }
-
-    .filter-select {
-      padding: 5px 9px;
-      border-radius: 999px;
-      border: 1px solid var(--border-subtle);
-      background: rgba(4,7,11,0.96);
-      color: var(--text-muted);
-      font-size: 0.78rem;
-      outline: none;
-    }
-
-    /* HAMBURGER / SIDE MENU */
-
-    .hamburger-btn {
-      width: 38px;
-      height: 34px;
-      border-radius: 999px;
-      border: 1px solid rgba(255,255,255,0.12);
-      background: rgba(5,8,11,0.92);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      margin-right: 8px;
-    }
-
-    .hamburger-inner {
-      width: 18px;
-      height: 14px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-    }
-
-    .hamburger-line {
-      height: 2px;
-      border-radius: 999px;
-      background: var(--text);
-    }
-
-    .side-menu-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(0,0,0,0.35);
-      z-index: 9;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.22s ease;
-    }
-
-    .side-menu-backdrop.open {
-      opacity: 1;
-      pointer-events: auto;
-    }
-
-    .side-menu {
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 260px;
-      max-width: 80vw;
-      height: 100%;
-      background: rgba(5,8,11,0.98);
-      border-right: 1px solid var(--border-subtle);
-      box-shadow: 12px 0 30px rgba(0,0,0,0.7);
-      z-index: 10;
-      transform: translateX(-100%);
-      transition: transform 0.24s ease;
-      display: flex;
-      flex-direction: column;
-      padding: 14px 14px 16px;
-    }
-
-    .side-menu.open {
-      transform: translateX(0);
-    }
-
-    .side-menu-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 14px;
-    }
-
-    .side-menu-logo {
-      width: 130px;
-      height: auto;
-      filter: drop-shadow(0 0 10px rgba(0,0,0,0.8));
-    }
-
-    .side-menu-close {
-      background: transparent;
-      border: 1px solid var(--border-subtle);
-      border-radius: 999px;
-      color: var(--text-muted);
-      width: 26px;
-      height: 26px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      font-size: 1rem;
-    }
-
-    .side-menu-title {
-      font-size: 0.78rem;
-      text-transform: uppercase;
-      letter-spacing: 0.12em;
-      color: var(--text-muted);
-      margin-bottom: 10px;
-    }
-
-    .side-menu-item {
-      width: 100%;
-      text-align: left;
-      border-radius: 999px;
-      padding: 9px 12px;
-      margin-bottom: 8px;
-      border: 1px solid rgba(255,255,255,0.08);
-      background: rgba(10,14,18,0.96);
-      color: var(--text);
-      font-size: 0.84rem;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-
-    .side-menu-item span.label {
-      text-transform: uppercase;
-      letter-spacing: 0.09em;
-      font-size: 0.75rem;
-    }
-
-    .side-menu-item span.chevron {
-      font-size: 0.9rem;
-      color: var(--accent);
-    }
-
-    .side-menu-footer {
-      margin-top: auto;
-      font-size: 0.72rem;
-      color: var(--text-muted);
-      opacity: 0.7;
-    }
-  </style>
+  <meta name="theme-color" content="#0a1119">
+  <link rel="stylesheet" href="dispatch.css">
+  <link rel="stylesheet" href="staff.css">
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+  <script src="dispatch-menu.js"></script>
+  <script src="staff.js"></script>
 </head>
-<body>
+<body class="dispatch-page">
 
-  <!-- Side Menu + Backdrop -->
-  <div id="sideMenuBackdrop" class="side-menu-backdrop" onclick="closeMenu()"></div>
-  <div id="sideMenu" class="side-menu">
-    <div class="side-menu-header">
-      <img src="riteway-logo.png" alt="Riteway Logo" class="side-menu-logo">
-      <button class="side-menu-close" onclick="closeMenu()">✕</button>
-    </div>
-    <div class="side-menu-title">Dispatch Menu</div>
+  <dialog id="sideMenu" class="side-menu" aria-labelledby="menuHeading"></dialog>
 
-    <button class="side-menu-item" onclick="goToPage('dispatch.html')">
-      <span class="label">Dashboard Home</span>
-      <span class="chevron">›</span>
-    </button>
-
-    <button class="side-menu-item" onclick="goToPage('invite-driver.html')">
-      <span class="label">Invite New Driver</span>
-      <span class="chevron">›</span>
-    </button>
-
-    <button class="side-menu-item" onclick="goToPage('drivers.html')">
-      <span class="label">View All Drivers</span>
-      <span class="chevron">›</span>
-    </button>
-
-    <!-- NEW: Scale Ticket Viewer -->
-    <button class="side-menu-item" onclick="goToPage('scale-tickets.html')">
-      <span class="label">Scale Ticket Viewer</span>
-      <span class="chevron">›</span>
-    </button>
-
-    <div class="side-menu-footer">
-      Riteway Dispatch · Ops Console
-    </div>
-  </div>
-
-  <!-- Header -->
   <div class="header-row">
     <div class="header-left">
-      <button class="hamburger-btn" onclick="toggleMenu()">
-        <div class="hamburger-inner">
-          <div class="hamburger-line"></div>
-          <div class="hamburger-line"></div>
-          <div class="hamburger-line"></div>
-        </div>
-      </button>
+      <button class="hamburger-btn" aria-label="Dispatch menu" aria-controls="sideMenu" aria-expanded="false" aria-haspopup="dialog" type="button">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/></svg>
+          <span>Menu</span>
+        </button>
 
       <div class="brand-lockup">
         <img src="riteway-logo.png" alt="Riteway Logo" class="brand-logo">
         <div class="brand-text">
-          <div class="brand-title">Riteway Dispatch</div>
-          <div class="brand-subtitle">Live loads · trucks · ETAs</div>
+          <h1 class="brand-title">Riteway Dispatch</h1>
+          <div class="brand-subtitle">Delivery dashboard</div>
         </div>
       </div>
-    </div>
-
-    <div class="header-badge">
-      Ops Console · Firebase + Maps
     </div>
   </div>
 
   <!-- Main layout -->
   <div class="app-shell">
-    <!-- LEFT COLUMN -->
-    <div class="left-column">
+    <div class="card ops-bar">
+      <div class="section-title-row">
+        <h2 class="section-title">Load overview</h2>
+        <div class="pill" id="last-updated">Updated: --</div>
+      </div>
 
-      <!-- New Load Card -->
-      <div class="card">
-        <div class="section-title-row">
-          <div class="section-title">New Load</div>
-          <div class="pill" id="newLoadPill">Create a delivery for drivers</div>
+      <div class="stats-row">
+        <div class="stat-pill">
+          <div class="stat-label">Active loads</div>
+          <div class="stat-value" id="stat-active">0</div>
         </div>
-
-        <div class="new-load-grid">
-          <div>
-            <div class="field-label">Delivery ID</div>
-            <input id="newDeliveryId" class="field-input" placeholder="E.g. RITE123">
-          </div>
-          <div>
-            <div class="field-label">Customer Name</div>
-            <input id="newCustomerName" class="field-input" placeholder="E.g. John Smith">
-          </div>
-
-          <div class="full-span">
-            <div class="field-label">Address</div>
-            <input id="newAddress" class="field-input" placeholder="Drop location address">
-          </div>
-
-          <div class="full-span">
-            <div class="field-label">Items</div>
-            <input id="newItems" class="field-input" placeholder="E.g. 10 yd topsoil, 5 yd gravel">
-          </div>
-
-          <div>
-            <div class="field-label">Yards</div>
-            <input id="newYards" class="field-input" type="number" step="0.1" placeholder="10">
-          </div>
-          <div>
-            <div class="field-label">Price / Yard ($)</div>
-            <input id="newRatePerYard" class="field-input" type="number" step="0.01" placeholder="20">
-          </div>
-
-          <div>
-            <div class="field-label">Trucking Charge ($)</div>
-            <input id="newTruckingCharge" class="field-input" type="number" step="0.01" placeholder="75">
-          </div>
-          <div>
-            <div class="field-label">Cost / Yard ($)</div>
-            <input id="newCostPerYard" class="field-input" type="number" step="0.01" placeholder="Your material cost">
-          </div>
-
-          <div class="full-span">
-            <div class="field-label">Assign Driver</div>
-            <select id="newAssignedDriverEmail" class="field-input">
-              <option value="">Unassigned</option>
-            </select>
-          </div>
+        <div class="stat-pill">
+          <div class="stat-label">Completed</div>
+          <div class="stat-value" id="stat-complete">0</div>
         </div>
-
-        <div class="new-load-actions">
-          <button class="btn-secondary" id="cancelEditButton" style="display:none;" onclick="cancelEdit()">Cancel Edit</button>
-          <button class="btn-primary" id="newLoadButton" onclick="createNewLoad()">Create Load</button>
+        <div class="stat-pill">
+          <div class="stat-label">Total yardage</div>
+          <div class="stat-value" id="stat-yards">0 yd</div>
         </div>
-        <div class="new-load-hint">
-          Revenue = yards × price/yard + trucking. Profit = revenue − (yards × cost/yard).
+        <div class="stat-pill">
+          <div class="stat-label">Est. profit</div>
+          <div class="stat-value" id="stat-profit">$0</div>
         </div>
       </div>
 
+      <div class="ops-bar-controls">
+        <input id="searchFilter" aria-label="Search deliveries" class="search-input" placeholder="Search ID, customer, address, items..." oninput="applyFilter()">
+        <select id="statusFilter" aria-label="Load status" class="filter-select" onchange="applyFilter()">
+          <option value="active" selected>Status: Active</option>
+          <option value="all">All Active (not complete)</option>
+          <option value="pending">Pending</option>
+          <option value="loading">Loading</option>
+          <option value="en_route">En Route</option>
+        </select>
+        <select id="driverFilter" aria-label="Driver" class="filter-select" onchange="applyFilter()">
+          <option value="all">Driver: All</option>
+        </select>
+        <button class="btn-primary" onclick="openNewLoadDrawer()">+ New Load</button>
+      </div>
+    </div>
+
+    <div class="left-column">
       <!-- Active Deliveries Card -->
       <div class="card">
         <div class="section-title-row">
-          <div class="section-title">Active Deliveries</div>
-          <div class="pill" id="last-updated">Updated: --</div>
+          <h2 class="section-title">Dispatch board</h2>
         </div>
 
-        <div class="stats-row">
-          <div class="stat-pill">
-            <div class="stat-label">Active Loads</div>
-            <div class="stat-value" id="stat-active">0</div>
-            <div class="stat-sub">status not complete</div>
+        <div class="dispatch-board">
+          <div class="dispatch-panel">
+            <div class="dispatch-panel-head">
+              <div>
+                <h3 class="dispatch-panel-title">Live loads</h3>
+                <div class="dispatch-panel-subtitle">Select a load to locate the truck on the map.</div>
+              </div>
+              <div class="pill" id="liveLoadsCount">0 Live</div>
+            </div>
+            <div id="liveTrackingList" class="live-loads-grid">
+              <div class="dispatch-empty-state">No live loads right now.</div>
+            </div>
           </div>
-          <div class="stat-pill">
-            <div class="stat-label">Completed (Today)</div>
-            <div class="stat-value" id="stat-complete">0</div>
-            <div class="stat-sub">status complete</div>
+
+          <div class="dispatch-panel">
+            <div class="dispatch-panel-head">
+              <div>
+                <h3 class="dispatch-panel-title">Load calendar</h3>
+                <div class="dispatch-panel-subtitle">Upcoming loads by delivery date.</div>
+              </div>
+              <div class="pill" id="pendingLoadsCount">0 Scheduled</div>
+            </div>
+            <div id="pendingScheduleBoard" class="schedule-board">
+              <div class="dispatch-empty-state">No scheduled loads right now.</div>
+            </div>
           </div>
-          <div class="stat-pill">
-            <div class="stat-label">Total Yardage</div>
-            <div class="stat-value" id="stat-yards">0 yd</div>
-            <div class="stat-sub">from details.yards</div>
+        </div>
+      </div>
+
+      <div class="card chat-card">
+        <div id="chatInboxView" class="chat-inbox-view">
+          <div class="section-title-row">
+            <h2 class="section-title">Customer chats</h2>
+            <div class="chat-status">Tap a chat to open history</div>
           </div>
-          <div class="stat-pill">
-            <div class="stat-label">Est. Profit</div>
-            <div class="stat-value" id="stat-profit">$0</div>
-            <div class="stat-sub">from details.profit</div>
+          <div id="chatThreadList" class="chat-thread-list">
+            <div class="chat-empty">No active chats yet.</div>
           </div>
         </div>
 
-        <div class="filter-row">
-          <select id="statusFilter" class="filter-select" onchange="applyFilter()">
-            <option value="all">Status: All</option>
-            <option value="active">Active (not complete)</option>
-            <option value="loading">Loading</option>
-            <option value="en_route">En Route</option>
-            <option value="complete">Complete</option>
-          </select>
-          <select id="driverFilter" class="filter-select" onchange="applyFilter()">
-            <option value="all">Driver: All</option>
-          </select>
+        <div id="chatDetailView" class="chat-detail-view chat-hidden">
+          <div class="section-title-row">
+            <div style="display:flex; align-items:center; gap:8px; min-width:0;">
+              <button id="chatBackBtn" class="chat-back-btn" type="button" aria-label="Back to chats">←</button>
+              <div class="chat-detail-title" id="chatDetailTitle">Chat</div>
+            </div>
+            <div class="chat-status" id="chatStatusText">Live chat</div>
+          </div>
+
+          <div id="dispatchChatMessages" class="chat-messages">
+            <div class="chat-empty">No messages yet.</div>
+          </div>
+
+          <div class="chat-compose">
+            <input id="dispatchChatInput" aria-label="Reply to customer" class="chat-input" type="text" maxlength="600" placeholder="Reply to customer..." disabled>
+            <button id="dispatchChatSendBtn" class="chat-send-btn" type="button" disabled>Send</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Past loads Card -->
+      <div class="card">
+        <div class="section-title-row">
+          <h2 class="section-title">Past Loads</h2>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <div class="pill" id="pastLoadsCount">0</div>
+            <button class="accordion-toggle" id="pastLoadsToggle" aria-controls="pastLoadsContent" onclick="togglePastLoads()">Show</button>
+          </div>
         </div>
 
-        <div class="deliveries-table-wrapper">
+        <div class="accordion-content" id="pastLoadsContent">
+          <div class="deliveries-table-wrapper">
           <table>
             <thead>
               <tr>
@@ -823,8 +176,9 @@
                 <th>Actions</th>
               </tr>
             </thead>
-            <tbody id="deliveriesBody"></tbody>
+            <tbody id="pastDeliveriesBody"></tbody>
           </table>
+          </div>
         </div>
       </div>
 
@@ -833,10 +187,9 @@
     <!-- RIGHT COLUMN: MAP -->
     <div class="card map-card">
       <div class="section-title-row">
-        <div class="section-title">Map View</div>
-        <div class="pill">All truck locations & destinations</div>
+        <h2 class="section-title">Truck map</h2>
       </div>
-      <div id="map"></div>
+      <div id="map" role="region" aria-label="Truck and drop locations"></div>
       <div class="map-legend">
         <div class="legend-item">
           <div class="legend-dot"></div> <span>Truck location</span>
@@ -848,55 +201,714 @@
     </div>
   </div>
 
+  <div id="loadDrawerBackdrop" class="drawer-backdrop" onclick="cancelEdit()"></div>
+  <div id="loadDrawer" role="dialog" aria-modal="true" aria-label="Load form" class="card load-drawer" aria-hidden="true">
+    <div class="drawer-header">
+      <h2 class="section-title">Load Form</h2>
+      <div style="display:flex; gap:6px; align-items:center;">
+        <div class="pill" id="newLoadPill">Create a delivery for drivers</div>
+        <button class="side-menu-close" aria-label="Close load form" onclick="cancelEdit()">✕</button>
+      </div>
+    </div>
+
+    <div class="new-load-grid">
+      <div>
+        <label class="field-label" for="newDeliveryId">Delivery ID</label>
+        <input id="newDeliveryId" class="field-input" placeholder="E.g. RITE123" autocapitalize="characters" autocomplete="off" spellcheck="false" enterkeyhint="next">
+      </div>
+      <div>
+        <label class="field-label" for="newCustomerName">Customer Name</label>
+        <input id="newCustomerName" class="field-input" placeholder="E.g. John Smith" autocomplete="name" enterkeyhint="next">
+      </div>
+
+      <div class="full-span">
+        <label class="field-label" for="newAddress">Address</label>
+        <input id="newAddress" class="field-input" placeholder="Drop location address" autocomplete="street-address" enterkeyhint="next">
+      </div>
+
+      <div class="full-span">
+        <label class="field-label" for="newItems">Items</label>
+        <input id="newItems" class="field-input" placeholder="E.g. 10 yd topsoil, 5 yd gravel" enterkeyhint="next">
+      </div>
+
+      <div>
+        <label class="field-label" for="newLoadDate">Load Date</label>
+        <div class="picker-input-shell">
+          <input id="newLoadDate" class="field-input" type="date" enterkeyhint="next">
+          <button class="picker-icon-btn" type="button" aria-label="Open date picker" onclick="openDatePicker()">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M7 2v3"></path>
+              <path d="M17 2v3"></path>
+              <path d="M3 9h18"></path>
+              <rect x="3" y="4.5" width="18" height="16.5" rx="2.5"></rect>
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div>
+        <label class="field-label" for="newLoadTimeTrigger">Estimated Time</label>
+        <input id="newLoadTime" type="hidden">
+        <button id="newLoadTimeTrigger" class="picker-trigger" type="button" onclick="openTimePicker()">
+          <span id="newLoadTimeText" class="picker-trigger-value">Select time</span>
+          <span class="picker-trigger-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="9"></circle>
+              <path d="M12 7v5l3 2"></path>
+            </svg>
+          </span>
+        </button>
+      </div>
+
+      <div>
+        <label class="field-label" for="newYards">Yards</label>
+        <input id="newYards" class="field-input" type="number" step="0.1" placeholder="10" inputmode="decimal" enterkeyhint="next">
+      </div>
+      <div>
+        <label class="field-label" for="newRatePerYard">Price / Yard ($)</label>
+        <input id="newRatePerYard" class="field-input" type="number" step="0.01" placeholder="20" inputmode="decimal" enterkeyhint="next">
+      </div>
+
+      <div>
+        <label class="field-label" for="newTruckingCharge">Trucking Charge ($)</label>
+        <input id="newTruckingCharge" class="field-input" type="number" step="0.01" placeholder="75" inputmode="decimal" enterkeyhint="next">
+      </div>
+      <div>
+        <label class="field-label" for="newCostPerYard">Cost / Yard ($)</label>
+        <input id="newCostPerYard" class="field-input" type="number" step="0.01" placeholder="Your material cost" inputmode="decimal" enterkeyhint="next">
+      </div>
+
+      <div class="full-span">
+        <label class="field-label" for="newAssignedDriverEmail">Assign Driver</label>
+        <select id="newAssignedDriverEmail" class="field-input">
+          <option value="">Unassigned</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="new-load-actions">
+      <button class="btn-secondary" id="cancelEditButton" style="display:none;" onclick="cancelEdit()">Cancel Edit</button>
+      <button class="btn-primary" id="newLoadButton" onclick="createNewLoad()">Create Load</button>
+    </div>
+    <div class="new-load-hint">
+      Revenue = yards × price/yard + trucking. Profit = revenue − (yards × cost/yard).
+    </div>
+  </div>
+
+  <div id="timePickerBackdrop" class="picker-sheet-backdrop" onclick="closeTimePicker()"></div>
+  <div id="timePickerSheet" class="time-picker-sheet" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Select estimated time">
+    <div class="time-picker-top">
+      <div>
+        <h2 class="section-title">Estimated Time</h2>
+        <div id="timePickerPreview" class="time-picker-preview">Select time</div>
+      </div>
+      <div class="time-picker-actions">
+        <button class="btn-secondary time-picker-btn" type="button" onclick="closeTimePicker()">Cancel</button>
+        <button class="btn-primary time-picker-btn" type="button" onclick="applyTimePicker()">Done</button>
+      </div>
+    </div>
+
+    <div class="time-picker-grid">
+      <div class="time-wheel-card">
+        <div class="time-wheel-label">Hour</div>
+        <div class="time-wheel-column">
+          <div id="timePickerHourWheel" class="time-wheel-scroll"></div>
+          <div class="time-wheel-fade"></div>
+        </div>
+      </div>
+      <div class="time-wheel-card">
+        <div class="time-wheel-label">Minute</div>
+        <div class="time-wheel-column">
+          <div id="timePickerMinuteWheel" class="time-wheel-scroll"></div>
+          <div class="time-wheel-fade"></div>
+        </div>
+      </div>
+      <div class="time-wheel-card">
+        <div class="time-wheel-label">AM / PM</div>
+        <div class="time-wheel-column">
+          <div id="timePickerPeriodWheel" class="time-wheel-scroll"></div>
+          <div class="time-wheel-fade"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script>
     // --- CONFIG ---
     const ADMIN_API_BASE = 'https://riteway-admin-api.onrender.com';
-    const ADMIN_API_KEY  = 'riteway-super-secret-928374';
 
-    const firebaseConfig = {
-      apiKey: "AIzaSyDmyq_bxVHipY5UxZY-28sXUu0-fJvL69I",
-      authDomain: "ritewaytracking-3e9d0.firebaseapp.com",
-      databaseURL: "https://ritewaytracking-3e9d0-default-rtdb.firebaseio.com",
-      projectId: "ritewaytracking-3e9d0",
-      storageBucket: "ritewaytracking-3e9d0.firebasestorage.app",
-      messagingSenderId: "817275576166",
-      appId: "1:817275576166:web:56a92bcaf8f60d52a0b2a7"
-    };
-
-    firebase.initializeApp(firebaseConfig);
-    const db = firebase.database();
+    const db = staffPortal.db;
 
     const AVG_SPEED_MPH = 35;
     const AVG_SPEED_MPS = AVG_SPEED_MPH * 1609.34 / 3600;
+    const DISPATCH_CHAT_MIN_INTERVAL_MS = 1200;
+    const DISPATCH_CHAT_WINDOW_MS = 60000;
+    const DISPATCH_CHAT_MAX_MESSAGES_PER_WINDOW = 30;
+    const TIME_WHEEL_ITEM_HEIGHT = 44;
+    const TIME_PICKER_COLUMNS = {
+      hour: {
+        elementId: 'timePickerHourWheel',
+        values: Array.from({ length: 12 }, (_, i) => i + 1),
+        formatter: value => String(value)
+      },
+      minute: {
+        elementId: 'timePickerMinuteWheel',
+        values: Array.from({ length: 60 }, (_, i) => i),
+        formatter: value => pad2(value)
+      },
+      period: {
+        elementId: 'timePickerPeriodWheel',
+        values: ['AM', 'PM'],
+        formatter: value => value
+      }
+    };
 
     let map;
     let deliveries = {};
     let markers = {};
     let destMarkers = {};
-    let statusFilter = 'all';
+    let statusFilter = 'active';
     let driverFilter = 'all';
+    let searchFilter = '';
     let currentEditId = null;
+    let selectedDeliveryId = null;
+    let activeDriverPopoverId = null;
+    let pastLoadsOpen = false;
+    let selectedPastLoadId = null;
     let driversList = [];
+    let infoWindow = null;
+    let geocoder = null;
+    let directionsService = null;
+    let pastRoutePolyline = null;
+    let pastRouteStartMarker = null;
+    let pastRouteEndMarker = null;
+    let activeChatDeliveryId = '';
+    let chatViewMode = 'inbox';
+    let dispatchChatLastSentAt = 0;
+    let dispatchChatRecentSendMs = [];
+    let chatCleanupInFlight = new Set();
+    let destinationGeocodeInFlight = new Set();
+    let timePickerBuilt = false;
+    let timePickerState = { hour: 12, minute: 0, period: 'PM' };
 
-    /* ---------- SIDE MENU ---------- */
-
-    function openMenu() {
-      document.getElementById('sideMenu').classList.add('open');
-      document.getElementById('sideMenuBackdrop').classList.add('open');
+    function formatChatTime(createdAtMs, createdAtIso) {
+      const ts = Number(createdAtMs);
+      if (Number.isFinite(ts) && ts > 0) {
+        return new Date(ts).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+      }
+      const parsed = Date.parse(createdAtIso || '');
+      if (!Number.isNaN(parsed)) {
+        return new Date(parsed).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+      }
+      return '';
     }
 
-    function closeMenu() {
-      document.getElementById('sideMenu').classList.remove('open');
-      document.getElementById('sideMenuBackdrop').classList.remove('open');
+    function pad2(value) {
+      return String(value).padStart(2, '0');
     }
 
-    function toggleMenu() {
-      const menu = document.getElementById('sideMenu');
-      if (menu.classList.contains('open')) closeMenu(); else openMenu();
+    function getTodayInputValue() {
+      const now = new Date();
+      return now.getFullYear() + '-' + pad2(now.getMonth() + 1) + '-' + pad2(now.getDate());
     }
 
-    function goToPage(path) {
-      window.location.href = path;
+    function openDatePicker() {
+      const input = document.getElementById('newLoadDate');
+      if (!input) return;
+      if (typeof input.showPicker === 'function') {
+        input.showPicker();
+        return;
+      }
+      input.focus();
+      try {
+        input.click();
+      } catch (_) {}
+    }
+
+    function formatTimeValue(timeValue) {
+      const clean = String(timeValue || '').trim();
+      if (!clean) return 'Select time';
+
+      const parts = clean.split(':');
+      const hours = Number(parts[0]);
+      const minutes = Number(parts[1]);
+      if (!Number.isFinite(hours) || !Number.isFinite(minutes)) return clean;
+
+      const parsed = new Date();
+      parsed.setHours(hours, minutes, 0, 0);
+      return parsed.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    }
+
+    function getSuggestedTimeValue() {
+      const now = new Date();
+      let hours = now.getHours();
+      let minutes = Math.ceil(now.getMinutes() / 5) * 5;
+      if (minutes >= 60) {
+        hours = (hours + 1) % 24;
+        minutes = 0;
+      }
+      return pad2(hours) + ':' + pad2(minutes);
+    }
+
+    function parseTimeValue(timeValue) {
+      const clean = String(timeValue || '').trim() || getSuggestedTimeValue();
+      const parts = clean.split(':');
+      let hours24 = Number(parts[0]);
+      let minutes = Number(parts[1]);
+      if (!Number.isFinite(hours24)) hours24 = 9;
+      if (!Number.isFinite(minutes)) minutes = 0;
+
+      const period = hours24 >= 12 ? 'PM' : 'AM';
+      let hour = hours24 % 12;
+      if (hour === 0) hour = 12;
+
+      return {
+        hour,
+        minute: Math.max(0, Math.min(59, minutes)),
+        period
+      };
+    }
+
+    function get24HourTimeFromState(state) {
+      const minute = Math.max(0, Math.min(59, Number(state.minute) || 0));
+      let hours = Number(state.hour) || 12;
+      if (state.period === 'AM') {
+        hours = hours === 12 ? 0 : hours;
+      } else {
+        hours = hours === 12 ? 12 : hours + 12;
+      }
+      return pad2(hours) + ':' + pad2(minute);
+    }
+
+    function updateLoadTimeDisplay() {
+      const input = document.getElementById('newLoadTime');
+      const text = document.getElementById('newLoadTimeText');
+      const trigger = document.getElementById('newLoadTimeTrigger');
+      const value = input ? String(input.value || '').trim() : '';
+      if (text) text.textContent = value ? formatTimeValue(value) : 'Select time';
+      if (trigger) trigger.classList.toggle('has-value', !!value);
+    }
+
+    function setLoadTimeValue(value) {
+      const input = document.getElementById('newLoadTime');
+      if (input) input.value = value || '';
+      updateLoadTimeDisplay();
+    }
+
+    function getTimePickerElement(key) {
+      const cfg = TIME_PICKER_COLUMNS[key];
+      return cfg ? document.getElementById(cfg.elementId) : null;
+    }
+
+    function updateTimePickerPreview() {
+      const preview = document.getElementById('timePickerPreview');
+      if (!preview) return;
+      preview.textContent = formatTimeValue(get24HourTimeFromState(timePickerState));
+    }
+
+    function updateTimeWheelActive(key) {
+      const el = getTimePickerElement(key);
+      const cfg = TIME_PICKER_COLUMNS[key];
+      if (!el || !cfg) return;
+      const currentValue = String(timePickerState[key]);
+      el.querySelectorAll('.time-wheel-option').forEach(option => {
+        option.classList.toggle('active', option.dataset.value === currentValue);
+      });
+    }
+
+    function scrollTimeWheelToValue(key, behavior) {
+      const el = getTimePickerElement(key);
+      const cfg = TIME_PICKER_COLUMNS[key];
+      if (!el || !cfg) return;
+      const index = cfg.values.findIndex(value => String(value) === String(timePickerState[key]));
+      const top = Math.max(0, index) * TIME_WHEEL_ITEM_HEIGHT;
+      el.scrollTo({ top, behavior: behavior || 'auto' });
+      updateTimeWheelActive(key);
+    }
+
+    function setTimePickerValue(key, value, shouldAnimate) {
+      const cfg = TIME_PICKER_COLUMNS[key];
+      if (!cfg) return;
+      const normalized = cfg.values.find(candidate => String(candidate) === String(value));
+      if (normalized === undefined) return;
+      timePickerState[key] = normalized;
+      updateTimePickerPreview();
+      scrollTimeWheelToValue(key, shouldAnimate ? 'smooth' : 'auto');
+    }
+
+    function buildTimeWheel(key) {
+      const el = getTimePickerElement(key);
+      const cfg = TIME_PICKER_COLUMNS[key];
+      if (!el || !cfg) return;
+
+      el.innerHTML = '';
+      cfg.values.forEach(value => {
+        const option = document.createElement('button');
+        option.type = 'button';
+        option.className = 'time-wheel-option';
+        option.dataset.value = String(value);
+        option.textContent = cfg.formatter(value);
+        option.addEventListener('click', () => setTimePickerValue(key, value, true));
+        el.appendChild(option);
+      });
+
+      let snapTimer = null;
+      let rafPending = false;
+
+      el.addEventListener('scroll', () => {
+        if (!rafPending) {
+          rafPending = true;
+          requestAnimationFrame(() => {
+            rafPending = false;
+            const index = Math.max(0, Math.min(cfg.values.length - 1, Math.round(el.scrollTop / TIME_WHEEL_ITEM_HEIGHT)));
+            timePickerState[key] = cfg.values[index];
+            updateTimeWheelActive(key);
+            updateTimePickerPreview();
+          });
+        }
+
+        clearTimeout(snapTimer);
+        snapTimer = setTimeout(() => {
+          const index = Math.max(0, Math.min(cfg.values.length - 1, Math.round(el.scrollTop / TIME_WHEEL_ITEM_HEIGHT)));
+          el.scrollTo({ top: index * TIME_WHEEL_ITEM_HEIGHT, behavior: 'smooth' });
+        }, 90);
+      }, { passive: true });
+    }
+
+    function ensureTimePickerBuilt() {
+      if (timePickerBuilt) return;
+      Object.keys(TIME_PICKER_COLUMNS).forEach(buildTimeWheel);
+      timePickerBuilt = true;
+    }
+
+    function isTimePickerOpen() {
+      const sheet = document.getElementById('timePickerSheet');
+      return !!(sheet && sheet.classList.contains('open'));
+    }
+
+    function openTimePicker() {
+      ensureTimePickerBuilt();
+      const input = document.getElementById('newLoadTime');
+      const currentValue = input && input.value ? input.value : getSuggestedTimeValue();
+      timePickerState = parseTimeValue(currentValue);
+      updateTimePickerPreview();
+      Object.keys(TIME_PICKER_COLUMNS).forEach(key => scrollTimeWheelToValue(key, 'auto'));
+
+      const backdrop = document.getElementById('timePickerBackdrop');
+      const sheet = document.getElementById('timePickerSheet');
+      if (backdrop) backdrop.classList.add('open');
+      if (sheet) {
+        sheet.classList.add('open');
+        sheet.setAttribute('aria-hidden', 'false');
+      }
+    }
+
+    function closeTimePicker(skipFocus) {
+      const backdrop = document.getElementById('timePickerBackdrop');
+      const sheet = document.getElementById('timePickerSheet');
+      if (backdrop) backdrop.classList.remove('open');
+      if (sheet) {
+        sheet.classList.remove('open');
+        sheet.setAttribute('aria-hidden', 'true');
+      }
+      if (!skipFocus) {
+        const trigger = document.getElementById('newLoadTimeTrigger');
+        if (trigger) trigger.focus();
+      }
+    }
+
+    function applyTimePicker() {
+      setLoadTimeValue(get24HourTimeFromState(timePickerState));
+      closeTimePicker();
+    }
+
+    function formatScheduledLabel(loadDate, estimatedTime) {
+      const cleanDate = String(loadDate || '').trim();
+      const cleanTime = String(estimatedTime || '').trim();
+      if (!cleanDate && !cleanTime) return '';
+
+      let dateText = cleanDate;
+      if (cleanDate) {
+        const parts = cleanDate.split('-');
+        if (parts.length === 3) {
+          const parsed = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+          if (!Number.isNaN(parsed.getTime())) {
+            dateText = parsed.toLocaleDateString([], {
+              month: 'short',
+              day: 'numeric',
+              year: 'numeric'
+            });
+          }
+        }
+      }
+
+      let timeText = cleanTime;
+      if (cleanTime) {
+        const bits = cleanTime.split(':');
+        const hours = Number(bits[0]);
+        const minutes = Number(bits[1]);
+        if (Number.isFinite(hours) && Number.isFinite(minutes)) {
+          const parsed = new Date();
+          parsed.setHours(hours, minutes, 0, 0);
+          timeText = parsed.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+        }
+      }
+
+      if (dateText && timeText) return dateText + ' · ' + timeText;
+      return dateText || timeText;
+    }
+
+    function getScheduleLabelFromDetails(details) {
+      if (!details) return '';
+      return String(details.scheduledLabel || '').trim() ||
+        formatScheduledLabel(details.loadDate, details.estimatedTime);
+    }
+
+    function formatScheduleTimeLabel(timeValue) {
+      return String(timeValue || '').trim() ? formatTimeValue(timeValue) : 'No time set';
+    }
+
+    function getChatMessagesForDelivery(deliveryId) {
+      const d = deliveries[deliveryId] || {};
+      const val = d.chatMessages || {};
+      const rows = Object.entries(val).map(([key, msg]) => ({ key, ...(msg || {}) }));
+      rows.sort((a, b) => {
+        const aMs = Number(a && a.createdAtMs) || Date.parse(a && a.createdAt) || 0;
+        const bMs = Number(b && b.createdAtMs) || Date.parse(b && b.createdAt) || 0;
+        return aMs - bMs;
+      });
+      return rows;
+    }
+
+    function truncateText(text, maxLen) {
+      const value = String(text || '').trim();
+      if (value.length <= maxLen) return value;
+      return value.slice(0, maxLen - 1) + '…';
+    }
+
+    function setChatView(mode) {
+      chatViewMode = mode === 'detail' ? 'detail' : 'inbox';
+      const inbox = document.getElementById('chatInboxView');
+      const detail = document.getElementById('chatDetailView');
+      if (inbox) inbox.classList.toggle('chat-hidden', chatViewMode !== 'inbox');
+      if (detail) detail.classList.toggle('chat-hidden', chatViewMode !== 'detail');
+    }
+
+    function getDeliveryCustomerName(deliveryId) {
+      const d = deliveries[deliveryId] || {};
+      const details = d.details || {};
+      return String(details.customerName || '').trim() || 'Unknown Customer';
+    }
+
+    function getChatThreadDeliveryIds() {
+      return Object.keys(deliveries)
+        .filter(id => !isPastLoadStatus(deliveries[id] && deliveries[id].status))
+        .filter(id => getChatMessagesForDelivery(id).length > 0)
+        .sort((a, b) => {
+          const aName = getDeliveryCustomerName(a).toLowerCase();
+          const bName = getDeliveryCustomerName(b).toLowerCase();
+          if (aName !== bName) return aName.localeCompare(bName);
+          return a.localeCompare(b);
+        });
+    }
+
+    function hasUnreadCustomerMessage(deliveryId) {
+      return getChatMessagesForDelivery(deliveryId)
+        .some(msg => msg.senderType === 'customer' && !Number(msg.readByDispatchAtMs));
+    }
+
+    function renderChatThreadList() {
+      const listEl = document.getElementById('chatThreadList');
+      if (!listEl) return;
+      listEl.innerHTML = '';
+
+      const threadIds = getChatThreadDeliveryIds();
+      if (!threadIds.length) {
+        const empty = document.createElement('div');
+        empty.className = 'chat-empty';
+        empty.textContent = 'No active chats yet.';
+        listEl.appendChild(empty);
+        return;
+      }
+
+      threadIds.forEach(id => {
+        const messages = getChatMessagesForDelivery(id);
+        const latest = messages[messages.length - 1] || null;
+        const row = document.createElement('div');
+        row.className = 'chat-thread-item';
+        row.addEventListener('click', () => setActiveChatDelivery(id));
+
+        const top = document.createElement('div');
+        top.className = 'chat-thread-top';
+
+        const name = document.createElement('div');
+        name.className = 'chat-thread-name';
+        name.textContent = getDeliveryCustomerName(id);
+
+        const time = document.createElement('div');
+        time.className = 'chat-thread-time';
+        time.textContent = latest ? formatChatTime(latest.createdAtMs, latest.createdAt) : '';
+
+        top.appendChild(name);
+        top.appendChild(time);
+
+        const preview = document.createElement('div');
+        preview.className = 'chat-thread-preview';
+        if (!latest) {
+          preview.textContent = 'No messages yet.';
+        } else {
+          const prefix = latest.senderType === 'dispatch' ? 'You: ' : '';
+          preview.textContent = truncateText(prefix + String(latest.text || ''), 78);
+        }
+
+        const meta = document.createElement('div');
+        meta.className = 'chat-thread-meta';
+        const delivery = document.createElement('div');
+        delivery.className = 'chat-thread-delivery';
+        delivery.textContent = id;
+        meta.appendChild(delivery);
+
+        if (hasUnreadCustomerMessage(id)) {
+          const dot = document.createElement('span');
+          dot.className = 'chat-unread-dot';
+          dot.title = 'New customer message';
+          meta.appendChild(dot);
+        }
+
+        row.appendChild(top);
+        row.appendChild(preview);
+        row.appendChild(meta);
+        listEl.appendChild(row);
+      });
+    }
+
+    function renderDispatchChat(messages) {
+      const listEl = document.getElementById('dispatchChatMessages');
+      if (!listEl) return;
+      listEl.innerHTML = '';
+
+      if (!messages.length) {
+        const empty = document.createElement('div');
+        empty.className = 'chat-empty';
+        empty.textContent = 'No messages yet.';
+        listEl.appendChild(empty);
+        return;
+      }
+
+      messages.forEach(msg => {
+        const senderType = msg.senderType === 'dispatch' ? 'dispatch' : 'customer';
+        const senderLabel = senderType === 'dispatch' ? 'Dispatch' : 'Customer';
+
+        const bubble = document.createElement('div');
+        bubble.className = 'chat-message ' + senderType;
+        bubble.textContent = String(msg.text || '');
+
+        const meta = document.createElement('div');
+        meta.className = 'chat-meta';
+        const time = formatChatTime(msg.createdAtMs, msg.createdAt);
+        let receiptText = '';
+        if (senderType === 'dispatch' && Number(msg.readByCustomerAtMs)) {
+          receiptText = ' · Seen by customer ' + formatChatTime(msg.readByCustomerAtMs, msg.readByCustomerAt);
+        } else if (senderType === 'dispatch') {
+          receiptText = ' · Sent';
+        } else if (Number(msg.readByDispatchAtMs)) {
+          receiptText = ' · Opened by dispatch ' + formatChatTime(msg.readByDispatchAtMs, msg.readByDispatchAt);
+        }
+        meta.textContent = senderLabel + (time ? ' · ' + time : '') + receiptText;
+
+        bubble.appendChild(meta);
+        listEl.appendChild(bubble);
+      });
+
+      listEl.scrollTop = listEl.scrollHeight;
+    }
+
+    function setDispatchChatEnabled(enabled) {
+      const input = document.getElementById('dispatchChatInput');
+      const sendBtn = document.getElementById('dispatchChatSendBtn');
+      if (input) input.disabled = !enabled;
+      if (sendBtn) sendBtn.disabled = !enabled;
+    }
+
+    function markDispatchReadForDelivery(deliveryId) {
+      if (!deliveryId) return;
+      const messages = getChatMessagesForDelivery(deliveryId);
+      if (!messages.length) return;
+
+      const nowMs = Date.now();
+      const nowIso = new Date(nowMs).toISOString();
+      const receiptUpdates = {};
+      messages.forEach(msg => {
+        if (msg.senderType === 'customer' && !Number(msg.readByDispatchAtMs) && msg.key) {
+          receiptUpdates[msg.key + '/readByDispatchAtMs'] = nowMs;
+          receiptUpdates[msg.key + '/readByDispatchAt'] = nowIso;
+        }
+      });
+      if (Object.keys(receiptUpdates).length) {
+        db.ref('deliveries/' + deliveryId + '/chatMessages').update(receiptUpdates).catch(() => {});
+      }
+    }
+
+    function setActiveChatDelivery(deliveryId) {
+      const nextId = String(deliveryId || '');
+      const status = document.getElementById('chatStatusText');
+      const input = document.getElementById('dispatchChatInput');
+      const title = document.getElementById('chatDetailTitle');
+      activeChatDeliveryId = nextId;
+
+      if (!nextId) {
+        if (status) status.textContent = 'Select a customer chat';
+        if (input) input.value = '';
+        if (title) title.textContent = 'Chat';
+        dispatchChatRecentSendMs = [];
+        dispatchChatLastSentAt = 0;
+        setDispatchChatEnabled(false);
+        renderDispatchChat([]);
+        setChatView('inbox');
+        return;
+      }
+
+      const name = getDeliveryCustomerName(nextId);
+      if (title) title.textContent = name + ' · ' + nextId;
+      if (status) status.textContent = 'Live chat connected';
+      setDispatchChatEnabled(true);
+      renderDispatchChat(getChatMessagesForDelivery(nextId));
+      markDispatchReadForDelivery(nextId);
+      setChatView('detail');
+    }
+
+    function sendDispatchChatMessage() {
+      if (!activeChatDeliveryId) return;
+      if (!deliveries[activeChatDeliveryId]) return;
+      const input = document.getElementById('dispatchChatInput');
+      if (!input) return;
+
+      const text = input.value.trim();
+      if (!text) return;
+      const nowMs = Date.now();
+      const sinceLast = nowMs - dispatchChatLastSentAt;
+      if (sinceLast < DISPATCH_CHAT_MIN_INTERVAL_MS) return;
+      dispatchChatRecentSendMs = dispatchChatRecentSendMs.filter(ts => nowMs - ts < DISPATCH_CHAT_WINDOW_MS);
+      if (dispatchChatRecentSendMs.length >= DISPATCH_CHAT_MAX_MESSAGES_PER_WINDOW) return;
+
+      const payload = {
+        text: text.slice(0, 600),
+        senderType: 'dispatch',
+        senderLabel: 'Dispatch',
+        createdAt: new Date(nowMs).toISOString(),
+        createdAtMs: nowMs
+      };
+
+      db.ref('deliveries/' + activeChatDeliveryId + '/chatMessages').push(payload)
+        .then(() => {
+          dispatchChatLastSentAt = nowMs;
+          dispatchChatRecentSendMs.push(nowMs);
+          input.value = '';
+          input.focus();
+        })
+        .catch(err => {
+          console.error('Failed to send dispatch chat message:', err);
+          alert('Failed to send message.');
+        });
     }
 
     /* ---------- FORM HELPERS ---------- */
@@ -906,6 +918,8 @@
       document.getElementById('newCustomerName').value = '';
       document.getElementById('newAddress').value = '';
       document.getElementById('newItems').value = '';
+      document.getElementById('newLoadDate').value = getTodayInputValue();
+      setLoadTimeValue('');
       document.getElementById('newYards').value = '';
       document.getElementById('newRatePerYard').value = '';
       document.getElementById('newTruckingCharge').value = '';
@@ -914,12 +928,38 @@
       if (sel) sel.value = '';
     }
 
+    function openLoadDrawer() {
+      document.getElementById('loadDrawer').classList.add('open');
+      document.getElementById('loadDrawer').setAttribute('aria-hidden', 'false');
+      document.getElementById('loadDrawerBackdrop').classList.add('open');
+      document.body.classList.add('drawer-open');
+    }
+
+    function closeLoadDrawer() {
+      closeTimePicker(true);
+      document.getElementById('loadDrawer').classList.remove('open');
+      document.getElementById('loadDrawer').setAttribute('aria-hidden', 'true');
+      document.getElementById('loadDrawerBackdrop').classList.remove('open');
+      document.body.classList.remove('drawer-open');
+    }
+
+    function openNewLoadDrawer() {
+      currentEditId = null;
+      resetForm();
+      document.getElementById('newLoadButton').textContent = 'Create Load';
+      document.getElementById('newLoadPill').textContent = 'Create a delivery for drivers';
+      document.getElementById('cancelEditButton').style.display = 'none';
+      openLoadDrawer();
+      document.getElementById('newDeliveryId').focus();
+    }
+
     function cancelEdit() {
       currentEditId = null;
       resetForm();
       document.getElementById('newLoadButton').textContent = 'Create Load';
       document.getElementById('newLoadPill').textContent = 'Create a delivery for drivers';
       document.getElementById('cancelEditButton').style.display = 'none';
+      closeLoadDrawer();
     }
 
     function startEditLoad(id) {
@@ -933,6 +973,8 @@
       document.getElementById('newCustomerName').value = details.customerName || '';
       document.getElementById('newAddress').value = details.address || '';
       document.getElementById('newItems').value = details.items || '';
+      document.getElementById('newLoadDate').value = details.loadDate || '';
+      setLoadTimeValue(details.estimatedTime || '');
       document.getElementById('newYards').value = details.yards || '';
       document.getElementById('newRatePerYard').value = details.ratePerYard || '';
       document.getElementById('newTruckingCharge').value = details.truckingCharge || '';
@@ -942,10 +984,10 @@
       sel.value = details.assignedDriverEmail || '';
 
       document.getElementById('newLoadButton').textContent = 'Save Changes';
-      document.getElementById('newLoadPill').textContent = 'Editing existing load: ' + id;
+      document.getElementById('newLoadPill').textContent = 'Editing: ' + id;
       document.getElementById('cancelEditButton').style.display = 'inline-block';
-
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      openLoadDrawer();
+      document.getElementById('newCustomerName').focus();
     }
 
     function deleteLoad(id) {
@@ -971,6 +1013,8 @@
       const customerName = document.getElementById('newCustomerName').value.trim();
       const address = document.getElementById('newAddress').value.trim();
       const items = document.getElementById('newItems').value.trim();
+      const loadDate = document.getElementById('newLoadDate').value.trim();
+      const estimatedTime = document.getElementById('newLoadTime').value.trim();
       const yardsRaw = document.getElementById('newYards').value.trim();
       const rateRaw = document.getElementById('newRatePerYard').value.trim();
       const truckingRaw = document.getElementById('newTruckingCharge').value.trim();
@@ -979,6 +1023,10 @@
 
       const id = currentEditId || idRaw;
 
+      if (!currentEditId && id && !/^[A-Z0-9][A-Z0-9 _-]{0,79}$/.test(id)) {
+        alert('Use up to 80 letters, numbers, spaces, hyphens or underscores for the delivery ID.');
+        return;
+      }
       if (!id || !address) {
         alert('Delivery ID and Address are required.');
         return;
@@ -993,6 +1041,7 @@
       const materialCost = yards * costPerYard;
       const revenue = materialRevenue + truckingCharge;
       const profit = revenue - materialCost;
+      const scheduledLabel = formatScheduledLabel(loadDate, estimatedTime);
 
       let assignedName = '';
       if (assignedEmail) {
@@ -1004,6 +1053,9 @@
         customerName: customerName || '',
         address,
         items: items || '',
+        loadDate: loadDate || null,
+        estimatedTime: estimatedTime || null,
+        scheduledLabel: scheduledLabel || null,
         yards: yards || 0,
         ratePerYard: ratePerYard || 0,
         truckingCharge: truckingCharge || 0,
@@ -1029,7 +1081,7 @@
         };
 
         db.ref('deliveries/' + id).set(payload)
-          .then(resetForm)
+          .then(cancelEdit)
           .catch(err => {
             console.error('Error creating load:', err);
             alert('Error creating load. Check console for details.');
@@ -1044,7 +1096,7 @@
 async function loadDriversForDispatch() {
   try {
     const res = await fetch(ADMIN_API_BASE + '/drivers', {
-      headers: { 'x-admin-api-key': ADMIN_API_KEY }
+      headers: await staffPortal.headers()
     });
 
     if (!res.ok) {
@@ -1063,7 +1115,6 @@ async function loadDriversForDispatch() {
       }))
       .filter(d => d.email);
 
-    console.log('Loaded drivers for dispatch:', driversList);
     populateDriverSelectors();
   } catch (err) {
     console.error('Failed to load drivers for dispatch:', err);
@@ -1101,6 +1152,7 @@ async function loadDriversForDispatch() {
 
       if ([...newSel.options].some(o => o.value === prevNew)) newSel.value = prevNew;
       if ([...filterSel.options].some(o => o.value === prevFilter)) filterSel.value = prevFilter;
+      applyFilter();
     }
 
     /* ---------- MAP ---------- */
@@ -1146,19 +1198,24 @@ async function loadDriversForDispatch() {
           }
         ]
       });
+      infoWindow = new google.maps.InfoWindow();
+      geocoder = new google.maps.Geocoder();
+      directionsService = new google.maps.DirectionsService();
     }
 
-    function waitForMapsThenInit() {
-      if (typeof google !== 'undefined' && google.maps) {
+    function waitForMapsThenInit(attempt = 0) {
+      if (window.google?.maps?.Map) {
         initMap();
-        listenForDeliveries();
+        renderMapMarkers();
+      } else if (attempt >= 30) {
+        document.getElementById('map').textContent = 'Google Maps unavailable. Reload to try again. Your loads are still available.';
       } else {
-        setTimeout(waitForMapsThenInit, 400);
+        setTimeout(() => waitForMapsThenInit(attempt + 1), 400);
       }
     }
 
     function computeEtaText(loc, destLatLng) {
-      if (!loc || !destLatLng || !google.maps.geometry || !google.maps.geometry.spherical) {
+      if (!loc || !destLatLng || !window.google?.maps?.geometry?.spherical) {
         return 'N/A';
       }
 
@@ -1179,28 +1236,869 @@ async function loadDriversForDispatch() {
 
     /* ---------- DELIVERIES LISTENERS & RENDERING ---------- */
 
+    function normalizeStatus(status) {
+      return String(status || '').trim().toLowerCase();
+    }
+
     function formatStatus(status) {
       if (!status) return { label: 'Pending', cls: 'status-unknown' };
-      const s = status.toLowerCase();
+      const s = normalizeStatus(status);
       if (s === 'loading') return { label: 'Loading', cls: 'status-loading' };
       if (s === 'en_route') return { label: 'En Route', cls: 'status-en_route' };
       if (s === 'complete') return { label: 'Complete', cls: 'status-complete' };
+      if (s === 'completed') return { label: 'Completed', cls: 'status-complete' };
+      if (s === 'delivered') return { label: 'Delivered', cls: 'status-complete' };
       if (s === 'pending') return { label: 'Pending', cls: 'status-unknown' };
       return { label: status, cls: 'status-unknown' };
+    }
+
+    function isPastLoadStatus(status) {
+      const s = normalizeStatus(status);
+      return ['complete', 'completed', 'delivered', 'finished', 'closed', 'inactive', 'cancelled', 'canceled', 'archived', 'done'].includes(s);
+    }
+
+    function isCompletedStatus(status) {
+      const s = normalizeStatus(status);
+      return ['complete', 'completed', 'delivered', 'done', 'finished'].includes(s);
+    }
+
+    function normalizeSearchText(text) {
+      return String(text || '').toLowerCase();
+    }
+
+    function matchesSearch(id, details) {
+      if (!searchFilter) return true;
+      const haystack = [
+        id,
+        details.customerName || '',
+        details.address || '',
+        details.items || '',
+        details.loadDate || '',
+        details.estimatedTime || '',
+        details.scheduledLabel || ''
+      ].join(' ').toLowerCase();
+      return haystack.includes(searchFilter);
+    }
+
+    function isLiveTrackedLoad(delivery) {
+      const statusNorm = normalizeStatus(delivery && delivery.status);
+      const loc = delivery && delivery.location;
+      const hasLocation = !!(loc && typeof loc.lat === 'number' && typeof loc.lng === 'number');
+      return hasLocation || statusNorm === 'loading' || statusNorm === 'en_route';
+    }
+
+    function passesActiveDeliveryFilters(id, delivery) {
+      const d = delivery || {};
+      const details = d.details || {};
+      const statusNorm = normalizeStatus(d.status || '');
+      const assignedEmail = (details.assignedDriverEmail || '').trim();
+
+      if (isPastLoadStatus(d.status)) return false;
+      if (statusFilter !== 'all' && statusFilter !== 'active' && statusNorm !== statusFilter) return false;
+      if (driverFilter !== 'all' && assignedEmail !== driverFilter) return false;
+      if (!matchesSearch(id, details)) return false;
+      return true;
+    }
+
+    function getFilteredActiveEntries() {
+      return Object.entries(deliveries).filter(([id, d]) => passesActiveDeliveryFilters(id, d));
+    }
+
+    function parseDateOnlyValue(dateValue) {
+      const parts = String(dateValue || '').trim().split('-');
+      if (parts.length !== 3) return null;
+
+      const year = Number(parts[0]);
+      const month = Number(parts[1]);
+      const day = Number(parts[2]);
+      const parsed = new Date(year, month - 1, day);
+
+      if (
+        !Number.isFinite(parsed.getTime()) ||
+        parsed.getFullYear() !== year ||
+        parsed.getMonth() !== month - 1 ||
+        parsed.getDate() !== day
+      ) {
+        return null;
+      }
+
+      parsed.setHours(0, 0, 0, 0);
+      return parsed;
+    }
+
+    function getScheduleGroupKey(delivery) {
+      const details = delivery && delivery.details || {};
+      return String(details.loadDate || '').trim() || 'unscheduled';
+    }
+
+    function getScheduleDateSortMs(groupKey) {
+      if (groupKey === 'unscheduled') return Number.MAX_SAFE_INTEGER;
+      const parsed = parseDateOnlyValue(groupKey);
+      return parsed ? parsed.getTime() : Number.MAX_SAFE_INTEGER - 1;
+    }
+
+    function getScheduledEntrySortMs(delivery) {
+      const details = delivery && delivery.details || {};
+      const dateValue = String(details.loadDate || '').trim();
+      const timeValue = String(details.estimatedTime || '').trim();
+      const dateObj = parseDateOnlyValue(dateValue);
+      if (dateObj) {
+        let hours = 0;
+        let minutes = 0;
+        if (timeValue) {
+          const parts = timeValue.split(':');
+          hours = Number(parts[0]) || 0;
+          minutes = Number(parts[1]) || 0;
+        }
+        return new Date(
+          dateObj.getFullYear(),
+          dateObj.getMonth(),
+          dateObj.getDate(),
+          hours,
+          minutes,
+          0,
+          0
+        ).getTime();
+      }
+
+      const createdAtMs = Date.parse(delivery && delivery.createdAt || '');
+      return Number.isNaN(createdAtMs) ? Number.MAX_SAFE_INTEGER : createdAtMs;
+    }
+
+    function compareScheduledEntries([idA, deliveryA], [idB, deliveryB]) {
+      const msA = getScheduledEntrySortMs(deliveryA);
+      const msB = getScheduledEntrySortMs(deliveryB);
+      if (msA !== msB) return msA - msB;
+      return idA.localeCompare(idB);
+    }
+
+    function compareLiveEntries(entryA, entryB) {
+      const statusA = normalizeStatus(entryA[1] && entryA[1].status);
+      const statusB = normalizeStatus(entryB[1] && entryB[1].status);
+      const rankA = statusA === 'en_route' ? 0 : statusA === 'loading' ? 1 : 2;
+      const rankB = statusB === 'en_route' ? 0 : statusB === 'loading' ? 1 : 2;
+      if (rankA !== rankB) return rankA - rankB;
+      return compareScheduledEntries(entryA, entryB);
+    }
+
+    function getScheduleDayMeta(groupKey) {
+      if (groupKey === 'unscheduled') {
+        return {
+          title: 'Unscheduled',
+          subtitle: 'No load date set yet',
+          isToday: false
+        };
+      }
+
+      const parsed = parseDateOnlyValue(groupKey);
+      if (!parsed) {
+        return {
+          title: groupKey,
+          subtitle: '',
+          isToday: false
+        };
+      }
+
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const diffDays = Math.round((parsed.getTime() - today.getTime()) / 86400000);
+
+      let title = parsed.toLocaleDateString([], { weekday: 'long' });
+      if (diffDays === 0) title = 'Today';
+      if (diffDays === 1) title = 'Tomorrow';
+
+      return {
+        title,
+        subtitle: parsed.toLocaleDateString([], {
+          month: 'short',
+          day: 'numeric',
+          year: 'numeric'
+        }),
+        isToday: diffDays === 0
+      };
+    }
+
+    function getTrackingSummary(delivery) {
+      const statusNorm = normalizeStatus(delivery && delivery.status);
+      const dest = delivery && delivery._resolvedDestLatLng;
+      const loc = delivery && delivery.location;
+
+      if (loc && dest) {
+        return {
+          value: computeEtaText(loc, dest),
+          caption: 'Estimated arrival'
+        };
+      }
+
+      if (statusNorm === 'loading') {
+        return {
+          value: 'Loading',
+          caption: 'Yard status'
+        };
+      }
+
+      if (statusNorm === 'en_route') {
+        return {
+          value: 'En Route',
+          caption: 'Tracking status'
+        };
+      }
+
+      return {
+        value: 'Awaiting GPS',
+        caption: 'Tracking status'
+      };
+    }
+
+    function createDispatchMetaItem(label, value) {
+      const item = document.createElement('div');
+      item.className = 'dispatch-meta-item';
+
+      const labelEl = document.createElement('span');
+      labelEl.className = 'dispatch-meta-label';
+      labelEl.textContent = label;
+
+      const valueEl = document.createElement('span');
+      valueEl.className = 'dispatch-meta-value';
+      valueEl.textContent = value;
+
+      item.appendChild(labelEl);
+      item.appendChild(valueEl);
+      return item;
+    }
+
+    function createDispatchActionButton(label, extraClass, onClick) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'dispatch-mini-btn' + (extraClass ? ' ' + extraClass : '');
+      btn.textContent = label;
+      btn.addEventListener('click', e => {
+        e.stopPropagation();
+        onClick();
+      });
+      return btn;
+    }
+
+    function renderDispatchEmptyState(container, text) {
+      const empty = document.createElement('div');
+      empty.className = 'dispatch-empty-state';
+      empty.textContent = text;
+      container.appendChild(empty);
+    }
+
+    function renderLiveTrackingList(entries) {
+      const listEl = document.getElementById('liveTrackingList');
+      const countEl = document.getElementById('liveLoadsCount');
+      if (!listEl || !countEl) return;
+
+      listEl.innerHTML = '';
+      countEl.textContent = entries.length + (entries.length === 1 ? ' Live Load' : ' Live Loads');
+
+      const sortedEntries = entries.slice().sort(compareLiveEntries);
+      if (!sortedEntries.length) {
+        renderDispatchEmptyState(listEl, 'No live loads match the current filters.');
+        return;
+      }
+
+      sortedEntries.forEach(([id, delivery]) => {
+        const details = delivery.details || {};
+        const schedule = getScheduleLabelFromDetails(details) || 'No schedule set';
+        const tracking = getTrackingSummary(delivery);
+        const status = formatStatus(delivery.status || '');
+
+        const card = document.createElement('article');
+        card.className = 'live-load-card' + (selectedDeliveryId === id ? ' dispatch-card-selected' : '');
+        card.dataset.deliveryId = id;
+        card.addEventListener('click', () => selectDelivery(id, { renderTable: true, scroll: false, focusMap: true }));
+
+        const top = document.createElement('div');
+        top.className = 'live-load-top';
+
+        const heading = document.createElement('div');
+        heading.innerHTML =
+          `<div class="live-load-id">${staffPortal.escapeHTML(id)}</div>` +
+          `<div class="dispatch-card-name">${staffPortal.escapeHTML(details.customerName || 'N/A')}</div>`;
+
+        const statusPill = document.createElement('span');
+        statusPill.className = 'status-pill ' + status.cls;
+        statusPill.textContent = status.label;
+
+        top.appendChild(heading);
+        top.appendChild(statusPill);
+        card.appendChild(top);
+
+        const etaValue = document.createElement('div');
+        etaValue.className = 'live-load-eta';
+        etaValue.textContent = tracking.value;
+        card.appendChild(etaValue);
+
+        const etaCaption = document.createElement('div');
+        etaCaption.className = 'live-load-eta-caption';
+        etaCaption.textContent = tracking.caption;
+        card.appendChild(etaCaption);
+
+        const address = document.createElement('div');
+        address.className = 'dispatch-card-address';
+        address.textContent = details.address || 'No address';
+        card.appendChild(address);
+
+        const metaGrid = document.createElement('div');
+        metaGrid.className = 'dispatch-meta-grid';
+        metaGrid.appendChild(createDispatchMetaItem('Scheduled', schedule));
+        metaGrid.appendChild(createDispatchMetaItem('Items', details.items || 'No items listed'));
+        card.appendChild(metaGrid);
+
+        const driverRow = document.createElement('div');
+        driverRow.className = 'dispatch-driver-row';
+        const driverLabel = document.createElement('span');
+        driverLabel.className = 'dispatch-meta-label';
+        driverLabel.textContent = 'Driver';
+        driverRow.appendChild(driverLabel);
+        driverRow.appendChild(buildDriverAssigner(id, details.assignedDriverEmail || ''));
+        card.appendChild(driverRow);
+
+        const actions = document.createElement('div');
+        actions.className = 'dispatch-card-actions';
+        actions.appendChild(createDispatchActionButton('Track on Map', 'dispatch-mini-btn-primary', () => {
+          selectDelivery(id, { renderTable: true, scroll: false, focusMap: true });
+        }));
+        actions.appendChild(createDispatchActionButton('Edit', '', () => startEditLoad(id)));
+        actions.appendChild(createDispatchActionButton('Delete', 'dispatch-mini-btn-danger', () => deleteLoad(id)));
+        card.appendChild(actions);
+
+        listEl.appendChild(card);
+      });
+    }
+
+    function renderPendingScheduleBoard(entries) {
+      const boardEl = document.getElementById('pendingScheduleBoard');
+      const countEl = document.getElementById('pendingLoadsCount');
+      if (!boardEl || !countEl) return;
+
+      boardEl.innerHTML = '';
+      countEl.textContent = entries.length + (entries.length === 1 ? ' Scheduled Load' : ' Scheduled Loads');
+
+      const sortedEntries = entries.slice().sort(compareScheduledEntries);
+      if (!sortedEntries.length) {
+        renderDispatchEmptyState(boardEl, 'No not-started loads match the current filters.');
+        return;
+      }
+
+      const groupedEntries = new Map();
+      sortedEntries.forEach(([id, delivery]) => {
+        const key = getScheduleGroupKey(delivery);
+        if (!groupedEntries.has(key)) groupedEntries.set(key, []);
+        groupedEntries.get(key).push([id, delivery]);
+      });
+
+      Array.from(groupedEntries.entries())
+        .sort((a, b) => getScheduleDateSortMs(a[0]) - getScheduleDateSortMs(b[0]))
+        .forEach(([groupKey, group]) => {
+          const meta = getScheduleDayMeta(groupKey);
+          const column = document.createElement('section');
+          column.className = 'schedule-day-column' + (meta.isToday ? ' is-today' : '');
+
+          const head = document.createElement('div');
+          head.className = 'schedule-day-head';
+          head.innerHTML =
+            `<div>` +
+            `<div class="schedule-day-title">${meta.title}</div>` +
+            `<div class="schedule-day-subtitle">${meta.subtitle}</div>` +
+            `</div>` +
+            `<div class="schedule-day-count">${group.length}</div>`;
+          column.appendChild(head);
+
+          const list = document.createElement('div');
+          list.className = 'schedule-day-list';
+
+          group.forEach(([id, delivery]) => {
+            const details = delivery.details || {};
+            const status = formatStatus(delivery.status || '');
+
+            const card = document.createElement('article');
+            card.className = 'schedule-load-card' + (selectedDeliveryId === id ? ' dispatch-card-selected' : '');
+            card.dataset.deliveryId = id;
+            card.addEventListener('click', () => selectDelivery(id, { renderTable: true, scroll: false, focusMap: true }));
+
+            const top = document.createElement('div');
+            top.className = 'schedule-load-top';
+
+            const timeChip = document.createElement('span');
+            timeChip.className = 'schedule-load-time';
+            timeChip.textContent = formatScheduleTimeLabel(details.estimatedTime);
+
+            const statusPill = document.createElement('span');
+            statusPill.className = 'status-pill ' + status.cls;
+            statusPill.textContent = status.label;
+
+            top.appendChild(timeChip);
+            top.appendChild(statusPill);
+            card.appendChild(top);
+
+            const name = document.createElement('div');
+            name.className = 'dispatch-card-name';
+            name.textContent = details.customerName || id;
+            card.appendChild(name);
+
+            const address = document.createElement('div');
+            address.className = 'dispatch-card-address';
+            address.textContent = details.address || 'No address';
+            card.appendChild(address);
+
+            const items = document.createElement('div');
+            items.className = 'schedule-load-items';
+            items.textContent = details.items || 'No items listed';
+            card.appendChild(items);
+
+            const driverRow = document.createElement('div');
+            driverRow.className = 'dispatch-driver-row';
+            const driverLabel = document.createElement('span');
+            driverLabel.className = 'dispatch-meta-label';
+            driverLabel.textContent = 'Driver';
+            driverRow.appendChild(driverLabel);
+            driverRow.appendChild(buildDriverAssigner(id, details.assignedDriverEmail || ''));
+            card.appendChild(driverRow);
+
+            const actions = document.createElement('div');
+            actions.className = 'dispatch-card-actions';
+            actions.appendChild(createDispatchActionButton('Open', 'dispatch-mini-btn-primary', () => {
+              selectDelivery(id, { renderTable: true, scroll: false, focusMap: true });
+            }));
+            actions.appendChild(createDispatchActionButton('Edit', '', () => startEditLoad(id)));
+            actions.appendChild(createDispatchActionButton('Delete', 'dispatch-mini-btn-danger', () => deleteLoad(id)));
+            card.appendChild(actions);
+
+            list.appendChild(card);
+          });
+
+          column.appendChild(list);
+          boardEl.appendChild(column);
+        });
+    }
+
+    function setPastLoadsCount(count) {
+      const countEl = document.getElementById('pastLoadsCount');
+      if (countEl) countEl.textContent = String(count);
+    }
+
+    function togglePastLoads(forceOpen) {
+      if (typeof forceOpen === 'boolean') pastLoadsOpen = forceOpen;
+      else pastLoadsOpen = !pastLoadsOpen;
+
+      const content = document.getElementById('pastLoadsContent');
+      const toggle = document.getElementById('pastLoadsToggle');
+      if (!content || !toggle) return;
+
+      content.classList.toggle('open', pastLoadsOpen);
+      toggle.textContent = pastLoadsOpen ? 'Hide' : 'Show';
+    }
+
+    function openDriverPopover(id) {
+      activeDriverPopoverId = activeDriverPopoverId === id ? null : id;
+      renderDeliveriesTable();
+    }
+
+    function assignDriverToLoad(id, newEmail) {
+      let newName = null;
+      if (newEmail) {
+        const drv = getDriverByEmail(newEmail);
+        newName = drv ? (drv.displayName || drv.email) : newEmail;
+      }
+      const ref = db.ref('deliveries/' + id + '/details');
+      ref.child('assignedDriverEmail').set(newEmail || null);
+      ref.child('assignedDriverName').set(newName || null);
+      activeDriverPopoverId = null;
+    }
+
+    function buildDriverAssigner(id, assignedEmail) {
+      const wrap = document.createElement('div');
+      wrap.className = 'driver-popover-wrap';
+      wrap.addEventListener('click', e => e.stopPropagation());
+
+      const pillBtn = document.createElement('button');
+      pillBtn.type = 'button';
+      pillBtn.className = 'driver-pill-btn';
+      const drv = getDriverByEmail(assignedEmail);
+      pillBtn.textContent = drv ? (drv.displayName || drv.email) : (assignedEmail || 'Unassigned');
+      pillBtn.title = pillBtn.textContent;
+      pillBtn.addEventListener('click', () => openDriverPopover(id));
+      wrap.appendChild(pillBtn);
+
+      const pop = document.createElement('div');
+      pop.className = 'driver-popover' + (activeDriverPopoverId === id ? ' open' : '');
+
+      const noOne = document.createElement('button');
+      noOne.type = 'button';
+      noOne.className = 'driver-popover-option';
+      noOne.textContent = 'Unassigned';
+      noOne.addEventListener('click', () => assignDriverToLoad(id, ''));
+      pop.appendChild(noOne);
+
+      driversList
+        .slice()
+        .sort((a, b) => (a.displayName || a.email).localeCompare(b.displayName || b.email))
+        .forEach(driver => {
+          const option = document.createElement('button');
+          option.type = 'button';
+          option.className = 'driver-popover-option';
+          option.textContent = driver.displayName ? `${driver.displayName} (${driver.email})` : driver.email;
+          option.addEventListener('click', () => assignDriverToLoad(id, driver.email));
+          pop.appendChild(option);
+        });
+
+      wrap.appendChild(pop);
+      return wrap;
+    }
+
+    function openDeliveryInfoWindow(id) {
+      const marker = markers[id] || destMarkers[id];
+      const d = deliveries[id];
+      if (!marker || !d || !infoWindow) return;
+
+      const details = d.details || {};
+      const status = formatStatus(d.status || '').label;
+      const driver = details.assignedDriverName || details.assignedDriverEmail || 'Unassigned';
+      const schedule = getScheduleLabelFromDetails(details);
+      infoWindow.setContent(
+        `<div style="min-width:170px">
+          <div style="font-weight:700; margin-bottom:2px;">${staffPortal.escapeHTML(id)}</div>
+          <div style="font-size:0.78rem; margin-bottom:2px;">${staffPortal.escapeHTML(details.customerName || 'N/A')}</div>
+          <div style="font-size:0.74rem; color:#9ca5b3; margin-bottom:4px;">${staffPortal.escapeHTML(details.address || 'N/A')}</div>
+          ${schedule ? `<div style="font-size:0.72rem; color:#9ca5b3; margin-bottom:4px;">Scheduled: ${staffPortal.escapeHTML(schedule)}</div>` : ''}
+          <div style="font-size:0.72rem;">Status: ${staffPortal.escapeHTML(status)}</div>
+          <div style="font-size:0.72rem;">Driver: ${staffPortal.escapeHTML(driver)}</div>
+        </div>`
+      );
+      infoWindow.open({ map, anchor: marker });
+    }
+
+    function focusMapOnDelivery(id) {
+      const d = deliveries[id];
+      if (!map || !d) return;
+
+      let marker = markers[id] || destMarkers[id];
+      if (!marker) {
+        ensureResolvedDestination(id, d);
+        marker = markers[id] || destMarkers[id];
+      }
+      if (!marker) return;
+
+      map.panTo(marker.getPosition());
+      const zoom = map.getZoom() || 10;
+      if (zoom < 13) map.setZoom(13);
+      openDeliveryInfoWindow(id);
+    }
+
+    function selectDelivery(id, options = {}) {
+      selectedDeliveryId = id;
+      selectedPastLoadId = null;
+      clearPastRouteOverlay();
+      if (options.renderTable !== false) renderDeliveriesTable();
+      renderPastDeliveriesTable();
+
+      const card = document.querySelector(`[data-delivery-id="${id}"]`);
+      if (card && options.scroll !== false) {
+        card.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
+      }
+
+      if (options.focusMap !== false) {
+        focusMapOnDelivery(id);
+      }
+    }
+
+    function clearPastRouteOverlay() {
+      if (pastRoutePolyline) {
+        pastRoutePolyline.setMap(null);
+        pastRoutePolyline = null;
+      }
+      if (pastRouteStartMarker) {
+        pastRouteStartMarker.setMap(null);
+        pastRouteStartMarker = null;
+      }
+      if (pastRouteEndMarker) {
+        pastRouteEndMarker.setMap(null);
+        pastRouteEndMarker = null;
+      }
+    }
+
+    function ensureResolvedDestination(id, delivery) {
+      if (!geocoder || !delivery) return;
+      if (toLatLngLiteral(delivery._resolvedDestLatLng)) return;
+
+      const details = delivery.details || {};
+      const address = String(details.address || '').trim();
+      if (!address || destinationGeocodeInFlight.has(id)) return;
+
+      destinationGeocodeInFlight.add(id);
+      geocoder.geocode({ address }, (results, status) => {
+        destinationGeocodeInFlight.delete(id);
+        if (status !== 'OK' || !results || !results[0] || !results[0].geometry) return;
+        if (!deliveries[id]) return;
+
+        const loc = results[0].geometry.location;
+        deliveries[id]._resolvedDestLatLng = {
+          lat: loc.lat(),
+          lng: loc.lng()
+        };
+
+        renderMapMarkers();
+        if (selectedDeliveryId === id) {
+          focusMapOnDelivery(id);
+        }
+      });
+    }
+
+    function toLatLngLiteral(obj) {
+      if (!obj || typeof obj !== 'object') return null;
+      const lat = Number(obj.lat ?? obj.latitude);
+      const lng = Number(obj.lng ?? obj.lon ?? obj.longitude);
+      if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+      return { lat, lng };
+    }
+
+    function getNestedValue(obj, path) {
+      return path.split('.').reduce((acc, key) => (acc && acc[key] !== undefined ? acc[key] : undefined), obj);
+    }
+
+    function extractScaleTicketOrigin(delivery) {
+      const pitLat = Number(getNestedValue(delivery, 'ticketInfo.pitLat'));
+      const pitLng = Number(getNestedValue(delivery, 'ticketInfo.pitLng'));
+      if (Number.isFinite(pitLat) && Number.isFinite(pitLng)) {
+        return { lat: pitLat, lng: pitLng };
+      }
+
+      const candidates = [
+        'ticketInfo.pitLocation',
+        'ticketInfo.location',
+        'scaleTicket.photoLocation',
+        'scaleTicket.location',
+        'scaleTicket.captureLocation',
+        'scaleTicket.geo',
+        'scaleTicket.coordinates',
+        'scaleTicket.photoMeta.location',
+        'scaleTicket.metadata.location',
+        'ticket.location',
+        'details.scaleTicketLocation'
+      ];
+
+      for (const path of candidates) {
+        const point = toLatLngLiteral(getNestedValue(delivery, path));
+        if (point) return point;
+      }
+
+      const latPaths = ['scaleTicket.photoLat', 'scaleTicket.lat', 'ticket.lat'];
+      const lngPaths = ['scaleTicket.photoLng', 'scaleTicket.lng', 'ticket.lng'];
+      for (let i = 0; i < latPaths.length; i++) {
+        const lat = Number(getNestedValue(delivery, latPaths[i]));
+        const lng = Number(getNestedValue(delivery, lngPaths[i]));
+        if (Number.isFinite(lat) && Number.isFinite(lng)) return { lat, lng };
+      }
+
+      return null;
+    }
+
+    function extractRecordedRoutePoints(delivery, originPoint, destPoint) {
+      const arrays = [
+        delivery.locationHistory,
+        delivery.routePoints,
+        delivery.gpsTrack,
+        delivery.path,
+        delivery.scaleTicket && delivery.scaleTicket.route,
+        delivery.scaleTicket && delivery.scaleTicket.path
+      ].filter(Array.isArray);
+
+      for (const arr of arrays) {
+        const pts = arr.map(toLatLngLiteral).filter(Boolean);
+        if (pts.length >= 2) {
+          if (originPoint) pts.unshift(originPoint);
+          if (destPoint) pts.push(destPoint);
+          return pts;
+        }
+      }
+      return null;
+    }
+
+    function geocodeAddress(address) {
+      return new Promise((resolve, reject) => {
+        if (!geocoder || !address) {
+          reject(new Error('Missing geocoder or address.'));
+          return;
+        }
+        geocoder.geocode({ address }, (results, status) => {
+          if (status === 'OK' && results && results[0] && results[0].geometry) {
+            const loc = results[0].geometry.location;
+            resolve({ lat: loc.lat(), lng: loc.lng() });
+            return;
+          }
+          reject(new Error('Geocode failed: ' + status));
+        });
+      });
+    }
+
+    function getDestinationPoint(delivery) {
+      if (toLatLngLiteral(delivery._resolvedDestLatLng)) {
+        return Promise.resolve(toLatLngLiteral(delivery._resolvedDestLatLng));
+      }
+      const address = delivery.details && delivery.details.address;
+      return geocodeAddress(address);
+    }
+
+    function drawRoutePolyline(points) {
+      clearPastRouteOverlay();
+      if (!map || !points || points.length < 2) return;
+
+      pastRoutePolyline = new google.maps.Polyline({
+        map,
+        path: points,
+        geodesic: true,
+        strokeColor: '#12C3A0',
+        strokeOpacity: 0.9,
+        strokeWeight: 4
+      });
+
+      pastRouteStartMarker = new google.maps.Marker({
+        map,
+        position: points[0],
+        title: 'Scale Ticket Photo Location',
+        icon: {
+          path: google.maps.SymbolPath.CIRCLE,
+          scale: 6,
+          fillColor: '#f1c40f',
+          fillOpacity: 1,
+          strokeColor: '#1b2129',
+          strokeWeight: 2
+        }
+      });
+
+      pastRouteEndMarker = new google.maps.Marker({
+        map,
+        position: points[points.length - 1],
+        title: 'Delivery Address',
+        icon: {
+          path: google.maps.SymbolPath.BACKWARD_CLOSED_ARROW,
+          scale: 5,
+          fillColor: '#12C3A0',
+          fillOpacity: 0.6,
+          strokeColor: '#12C3A0',
+          strokeWeight: 1
+        }
+      });
+
+      const bounds = new google.maps.LatLngBounds();
+      points.forEach(p => bounds.extend(p));
+      map.fitBounds(bounds);
+    }
+
+    function requestDirectionsRoute(originPoint, destPoint) {
+      return new Promise((resolve, reject) => {
+        if (!directionsService) {
+          reject(new Error('Directions service unavailable.'));
+          return;
+        }
+        directionsService.route({
+          origin: originPoint,
+          destination: destPoint,
+          travelMode: google.maps.TravelMode.DRIVING
+        }, (result, status) => {
+          if (status === 'OK' && result.routes && result.routes[0]) {
+            const points = result.routes[0].overview_path.map(p => ({ lat: p.lat(), lng: p.lng() }));
+            resolve(points);
+            return;
+          }
+          reject(new Error('Directions failed: ' + status));
+        });
+      });
+    }
+
+    async function selectPastLoadRoute(id) {
+      const delivery = deliveries[id];
+      if (!delivery || !map) return;
+
+      selectedPastLoadId = id;
+      selectedDeliveryId = null;
+      if (infoWindow) infoWindow.close();
+      renderDeliveriesTable();
+      renderPastDeliveriesTable();
+
+      const originPoint = extractScaleTicketOrigin(delivery);
+      if (!originPoint) {
+        alert('No scale ticket photo location found for this load.');
+        clearPastRouteOverlay();
+        return;
+      }
+
+      try {
+        const destPoint = await getDestinationPoint(delivery);
+        const recordedPoints = extractRecordedRoutePoints(delivery, originPoint, destPoint);
+        if (recordedPoints && recordedPoints.length >= 2) {
+          drawRoutePolyline(recordedPoints);
+          return;
+        }
+        const routePoints = await requestDirectionsRoute(originPoint, destPoint);
+        drawRoutePolyline(routePoints);
+      } catch (err) {
+        console.error('Unable to render past load route:', err);
+        alert('Could not render route for this load. Check address/location data.');
+        clearPastRouteOverlay();
+      }
     }
 
     function applyFilter() {
       statusFilter = document.getElementById('statusFilter').value;
       driverFilter = document.getElementById('driverFilter').value;
+      searchFilter = normalizeSearchText(document.getElementById('searchFilter').value).trim();
+      activeDriverPopoverId = null;
+      selectedPastLoadId = null;
+      clearPastRouteOverlay();
       renderDeliveriesTable();
+      renderPastDeliveriesTable();
       renderMapMarkers();
     }
 
     function listenForDeliveries() {
       db.ref('deliveries').on('value', snapshot => {
         deliveries = snapshot.val() || {};
+
+        Object.entries(deliveries).forEach(([id, d]) => {
+          if (!isCompletedStatus(d && d.status)) return;
+          const hasChat = !!(d && d.chatMessages);
+          const hasTrackers = !!(d && d.activeTrackers);
+          if ((!hasChat && !hasTrackers) || chatCleanupInFlight.has(id)) return;
+          chatCleanupInFlight.add(id);
+          db.ref('deliveries/' + id).update({
+            chatMessages: null,
+            activeTrackers: null
+          }).catch(err => {
+            console.error('Failed to clear completed load chat for', id, err);
+          }).finally(() => {
+            chatCleanupInFlight.delete(id);
+          });
+        });
+
+        if (selectedDeliveryId && !deliveries[selectedDeliveryId]) {
+          selectedDeliveryId = null;
+        }
+        if (selectedPastLoadId && !deliveries[selectedPastLoadId]) {
+          selectedPastLoadId = null;
+          clearPastRouteOverlay();
+        }
+        if (activeChatDeliveryId && !deliveries[activeChatDeliveryId]) {
+          setActiveChatDelivery('');
+        }
+        if (activeChatDeliveryId && isPastLoadStatus(deliveries[activeChatDeliveryId] && deliveries[activeChatDeliveryId].status)) {
+          setActiveChatDelivery('');
+        }
+
+        renderChatThreadList();
+        if (activeChatDeliveryId) {
+          renderDispatchChat(getChatMessagesForDelivery(activeChatDeliveryId));
+          markDispatchReadForDelivery(activeChatDeliveryId);
+        } else {
+          setChatView('inbox');
+        }
         updateStats();
         renderDeliveriesTable();
+        renderPastDeliveriesTable();
         renderMapMarkers();
         document.getElementById('last-updated').innerText =
           'Updated: ' + new Date().toLocaleTimeString();
@@ -1214,9 +2112,9 @@ async function loadDriversForDispatch() {
       let totalProfit = 0;
 
       Object.entries(deliveries).forEach(([id, d]) => {
-        const status = (d.status || '').toLowerCase();
-        if (status !== 'complete') activeCount++;
-        if (status === 'complete') completeCount++;
+        const status = normalizeStatus(d.status);
+        if (!isPastLoadStatus(status)) activeCount++;
+        if (isCompletedStatus(status)) completeCount++;
 
         const details = d.details || {};
         const yards = Number(details.yards || 0);
@@ -1232,15 +2130,25 @@ async function loadDriversForDispatch() {
     }
 
     function renderDeliveriesTable() {
-      const tbody = document.getElementById('deliveriesBody');
+      const entries = getFilteredActiveEntries();
+      const liveEntries = entries.filter(([, delivery]) => isLiveTrackedLoad(delivery));
+      const scheduledEntries = entries.filter(([, delivery]) => !isLiveTrackedLoad(delivery));
+
+      renderLiveTrackingList(liveEntries);
+      renderPendingScheduleBoard(scheduledEntries);
+    }
+
+    function renderPastDeliveriesTable() {
+      const tbody = document.getElementById('pastDeliveriesBody');
       tbody.innerHTML = '';
 
-      const entries = Object.entries(deliveries);
+      const entries = Object.entries(deliveries).filter(([, d]) => isPastLoadStatus(d.status));
+      setPastLoadsCount(entries.length);
       if (!entries.length) {
         const tr = document.createElement('tr');
         const td = document.createElement('td');
         td.colSpan = 7;
-        td.textContent = 'No deliveries in progress.';
+        td.textContent = 'No past loads yet.';
         td.style.textAlign = 'center';
         td.style.padding = '14px';
         tr.appendChild(td);
@@ -1251,38 +2159,39 @@ async function loadDriversForDispatch() {
       entries.forEach(([id, d]) => {
         const details = d.details || {};
         const statusRaw = d.status || '';
+        const statusNorm = normalizeStatus(statusRaw);
         const { label: statusLabel, cls: statusCls } = formatStatus(statusRaw);
-
-        if (statusFilter === 'active' && statusRaw.toLowerCase() === 'complete') return;
-        if (statusFilter !== 'all' && statusFilter !== 'active' &&
-            statusRaw.toLowerCase() !== statusFilter) return;
-
         const assignedEmail = (details.assignedDriverEmail || '').trim();
+
         if (driverFilter !== 'all' && assignedEmail !== driverFilter) return;
+        if (!matchesSearch(id, details)) return;
 
         const tr = document.createElement('tr');
+        tr.className = 'table-row-clickable';
+        tr.dataset.deliveryId = id;
+        tr.dataset.status = statusNorm || 'pending';
+        if (selectedPastLoadId === id) tr.classList.add('table-row-selected');
+        tr.addEventListener('click', () => selectPastLoadRoute(id));
 
-        // ID
         const tdId = document.createElement('td');
-        tdId.innerHTML = `<span class="delivery-id">${id}</span>`;
+        tdId.innerHTML = '<span class="delivery-id">' + staffPortal.escapeHTML(id) + '</span>';
         tr.appendChild(tdId);
 
-        // Customer / Address
         const tdCust = document.createElement('td');
         const cust = details.customerName || 'N/A';
         const addr = details.address || 'N/A';
+        const schedule = getScheduleLabelFromDetails(details);
         tdCust.innerHTML = `
-          <div style="font-size:0.8rem;">${cust}</div>
-          <div style="font-size:0.72rem; color:var(--text-muted);">${addr}</div>
+          <div style="font-size:0.8rem;">${staffPortal.escapeHTML(cust)}</div>
+          <div style="font-size:0.72rem; color:var(--text-muted);">${staffPortal.escapeHTML(addr)}</div>
+          ${schedule ? `<div class="load-schedule">Scheduled: ${staffPortal.escapeHTML(schedule)}</div>` : ''}
         `;
         tr.appendChild(tdCust);
 
-        // Items
         const tdItems = document.createElement('td');
         tdItems.textContent = details.items || '';
         tr.appendChild(tdItems);
 
-        // Status
         const tdStatus = document.createElement('td');
         const statusSpan = document.createElement('span');
         statusSpan.className = 'status-pill ' + statusCls;
@@ -1290,73 +2199,33 @@ async function loadDriversForDispatch() {
         tdStatus.appendChild(statusSpan);
         tr.appendChild(tdStatus);
 
-        // Driver (inline select)
         const tdDriver = document.createElement('td');
-        const sel = document.createElement('select');
-        sel.className = 'driver-input';
-
-        const optNone = document.createElement('option');
-        optNone.value = '';
-        optNone.textContent = 'Unassigned';
-        sel.appendChild(optNone);
-
-        driversList
-          .slice()
-          .sort((a, b) => (a.displayName || a.email).localeCompare(b.displayName || b.email))
-          .forEach(drv => {
-            const opt = document.createElement('option');
-            opt.value = drv.email;
-            const label = drv.displayName ? `${drv.displayName} (${drv.email})` : drv.email;
-            opt.textContent = label;
-            sel.appendChild(opt);
-          });
-
-        sel.value = assignedEmail;
-
-        sel.addEventListener('change', () => {
-          const newEmail = sel.value;
-          let newName = null;
-          if (newEmail) {
-            const drv = getDriverByEmail(newEmail);
-            newName = drv ? (drv.displayName || drv.email) : newEmail;
-          }
-          const ref = db.ref('deliveries/' + id + '/details');
-          ref.child('assignedDriverEmail').set(newEmail || null);
-          ref.child('assignedDriverName').set(newName || null);
-        });
-
-        tdDriver.appendChild(sel);
+        tdDriver.textContent = details.assignedDriverName || assignedEmail || 'Unassigned';
         tr.appendChild(tdDriver);
 
-        // ETA
         const tdEta = document.createElement('td');
         tdEta.className = 'eta-cell';
-        const dest = d._resolvedDestLatLng;
-        const loc = d.location;
-        let etaText = 'N/A';
-        if (loc && dest) {
-          etaText = computeEtaText(loc, dest);
-        } else if (statusRaw.toLowerCase() === 'loading') {
-          etaText = 'Loading materials';
-        } else if (statusRaw.toLowerCase() === 'pending') {
-          etaText = 'Pending start';
-        }
-        tdEta.textContent = etaText;
+        tdEta.textContent = isCompletedStatus(statusNorm) ? 'Delivered' : 'N/A';
         tr.appendChild(tdEta);
 
-        // Actions
         const tdActions = document.createElement('td');
         tdActions.style.whiteSpace = 'nowrap';
 
         const editBtn = document.createElement('button');
         editBtn.className = 'action-btn action-btn-edit';
         editBtn.textContent = 'Edit';
-        editBtn.addEventListener('click', () => startEditLoad(id));
+        editBtn.addEventListener('click', e => {
+          e.stopPropagation();
+          startEditLoad(id);
+        });
 
         const deleteBtn = document.createElement('button');
         deleteBtn.className = 'action-btn action-btn-delete';
         deleteBtn.textContent = 'Delete';
-        deleteBtn.addEventListener('click', () => deleteLoad(id));
+        deleteBtn.addEventListener('click', e => {
+          e.stopPropagation();
+          deleteLoad(id);
+        });
 
         tdActions.appendChild(editBtn);
         tdActions.appendChild(deleteBtn);
@@ -1364,6 +2233,17 @@ async function loadDriversForDispatch() {
 
         tbody.appendChild(tr);
       });
+
+      if (!tbody.children.length) {
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = 7;
+        td.textContent = 'No past loads match current filters/search.';
+        td.style.textAlign = 'center';
+        td.style.padding = '14px';
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+      }
     }
 
     function renderMapMarkers() {
@@ -1385,38 +2265,50 @@ async function loadDriversForDispatch() {
 
       const bounds = new google.maps.LatLngBounds();
       let hasBounds = false;
+      const visibleIds = new Set();
 
       Object.entries(deliveries).forEach(([id, d]) => {
         const details = d.details || {};
         const statusRaw = d.status || '';
+        const statusNorm = normalizeStatus(statusRaw);
         const assignedEmail = (details.assignedDriverEmail || '').trim();
 
+        if (isPastLoadStatus(statusRaw)) return;
+
         // Respect filters
-        if (statusFilter === 'active' && statusRaw.toLowerCase() === 'complete') return;
         if (statusFilter !== 'all' && statusFilter !== 'active' &&
-            statusRaw.toLowerCase() !== statusFilter) return;
+            statusNorm !== statusFilter) return;
         if (driverFilter !== 'all' && assignedEmail !== driverFilter) return;
+        if (!matchesSearch(id, details)) return;
+
+        ensureResolvedDestination(id, d);
 
         const loc = d.location;
         if (loc && typeof loc.lat === 'number' && typeof loc.lng === 'number') {
-  const pos = new google.maps.LatLng(loc.lat, loc.lng);
-  if (!markers[id]) {
-    markers[id] = new google.maps.Marker({
-      map,
-      position: pos,
-      title: id + ' – truck',
-      icon: {
-        url: 'riteway-truck-marker.png',          // your custom truck icon
-        scaledSize: new google.maps.Size(40, 40), // adjust size if needed
-        anchor: new google.maps.Point(20, 20)     // centers the icon on the point
-      }
-    });
-  } else {
-    markers[id].setPosition(pos);
-  }
-  bounds.extend(pos);
-  hasBounds = true;
-}
+          const pos = new google.maps.LatLng(loc.lat, loc.lng);
+          if (!markers[id]) {
+            markers[id] = new google.maps.Marker({
+              map,
+              position: pos,
+              title: id + ' – truck',
+              icon: {
+                url: 'riteway-truck-marker.png',
+                scaledSize: new google.maps.Size(40, 40),
+                anchor: new google.maps.Point(20, 20)
+              }
+            });
+            markers[id].addListener('click', () => {
+              selectDelivery(id, { renderTable: true, scroll: true, focusMap: false });
+              focusMapOnDelivery(id);
+            });
+          } else {
+            markers[id].setPosition(pos);
+            markers[id].setMap(map);
+          }
+          visibleIds.add(id);
+          bounds.extend(pos);
+          hasBounds = true;
+        }
 
         const dest = d._resolvedDestLatLng;
         if (dest && typeof dest.lat === 'number' && typeof dest.lng === 'number') {
@@ -1437,22 +2329,88 @@ async function loadDriversForDispatch() {
             });
           } else {
             destMarkers[id].setPosition(destPos);
+            destMarkers[id].setMap(map);
           }
+          visibleIds.add(id);
           bounds.extend(destPos);
           hasBounds = true;
         }
       });
 
-      if (hasBounds) {
+      Object.keys(markers).forEach(id => {
+        if (!visibleIds.has(id)) markers[id].setMap(null);
+      });
+      Object.keys(destMarkers).forEach(id => {
+        if (!visibleIds.has(id)) destMarkers[id].setMap(null);
+      });
+
+      if (selectedDeliveryId && !visibleIds.has(selectedDeliveryId)) {
+        selectedDeliveryId = null;
+      }
+
+      if (hasBounds && !selectedDeliveryId && !selectedPastLoadId) {
         map.fitBounds(bounds);
       }
     }
 
     /* ---------- BOOTSTRAP ---------- */
 
-    window.addEventListener('load', () => {
+    window.addEventListener('load', async () => {
+      await staffPortal.ready;
+      togglePastLoads(false);
       loadDriversForDispatch();
+      listenForDeliveries();
       waitForMapsThenInit();
+      setActiveChatDelivery('');
+      setChatView('inbox');
+      renderChatThreadList();
+      updateLoadTimeDisplay();
+
+      const chatSendBtn = document.getElementById('dispatchChatSendBtn');
+      const chatInput = document.getElementById('dispatchChatInput');
+      const chatBackBtn = document.getElementById('chatBackBtn');
+      if (chatSendBtn) {
+        chatSendBtn.addEventListener('click', sendDispatchChatMessage);
+      }
+      if (chatInput) {
+        chatInput.addEventListener('keydown', e => {
+          if (e.key !== 'Enter') return;
+          e.preventDefault();
+          sendDispatchChatMessage();
+        });
+      }
+      if (chatBackBtn) {
+        chatBackBtn.addEventListener('click', () => {
+          setActiveChatDelivery('');
+        });
+      }
+    });
+
+    document.addEventListener('keydown', e => {
+      if (e.key !== 'Escape') return;
+
+      if (isTimePickerOpen()) {
+        closeTimePicker();
+        return;
+      }
+
+      if (activeDriverPopoverId) {
+        activeDriverPopoverId = null;
+        renderDeliveriesTable();
+        return;
+      }
+
+      const drawer = document.getElementById('loadDrawer');
+      if (drawer && drawer.classList.contains('open')) {
+        cancelEdit();
+      }
+    });
+
+    document.addEventListener('click', e => {
+      if (!activeDriverPopoverId) return;
+      if (e.target.closest('.driver-popover-wrap')) return;
+      activeDriverPopoverId = null;
+      renderDeliveriesTable();
     });
   </script>
 </body>
