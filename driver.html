@@ -5,396 +5,31 @@
   <title>Riteway Driver · Dispatch</title>
   <meta name="viewport" content="width=device-width, initial-scale=1">
 
-  <style>
-    :root {
-      --bg: #050608;
-      --bg-elevated: #15191f;
-      --bg-elevated-soft: #1b2129;
-      --accent: #12C3A0;
-      --accent-soft: rgba(18,195,160,0.18);
-      --text: #f5f7fb;
-      --text-muted: #a6afb8;
-      --border-subtle: #252c35;
-      --shadow-soft: 0 18px 40px rgba(0, 0, 0, 0.55);
-      --radius-lg: 18px;
-      --radius-pill: 999px;
-      --danger: #ff7979;
-    }
-
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    body {
-      margin: 0;
-      min-height: 100vh;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      background: radial-gradient(circle at top, #151a20 0, #050608 55%, #020203 100%);
-      color: var(--text);
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      position: relative;
-      overflow-x: hidden;
-    }
-
-    body::before {
-      content: "";
-      position: fixed;
-      inset: 0;
-      background-image: url("riteway-logo-watermark.png");
-      background-repeat: no-repeat;
-      background-position: center;
-      background-size: min(55vw, 520px);
-      opacity: 0.04;
-      pointer-events: none;
-      z-index: 0;
-    }
-
-    .page {
-      position: relative;
-      z-index: 1;
-      max-width: 1200px;
-      margin: 0 auto;
-    }
-
-    /* HEADER + BRANDING */
-
-    .header-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      margin-bottom: 8px;
-    }
-
-    .header-left {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .brand-lockup {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .brand-logo {
-      width: 130px;
-      height: auto;
-      filter: drop-shadow(0 0 12px rgba(0,0,0,0.7));
-    }
-
-    .brand-text {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-
-    .brand-title {
-      text-transform: uppercase;
-      letter-spacing: 0.16em;
-      font-size: 0.86rem;
-      color: var(--accent);
-    }
-
-    .brand-subtitle {
-      font-size: 0.8rem;
-      color: var(--text-muted);
-    }
-
-    .header-badge {
-      padding: 6px 12px;
-      border-radius: var(--radius-pill);
-      border: 1px solid var(--accent-soft);
-      background: rgba(5, 8, 11, 0.86);
-      font-size: 0.75rem;
-      color: var(--text-muted);
-    }
-
-    /* HAMBURGER + SIDE MENU (matches dispatch/drivers) */
-
-    .hamburger-btn {
-      width: 38px;
-      height: 34px;
-      border-radius: 999px;
-      border: 1px solid rgba(255,255,255,0.12);
-      background: rgba(5,8,11,0.92);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      margin-right: 8px;
-    }
-
-    .hamburger-inner {
-      width: 18px;
-      height: 14px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-    }
-
-    .hamburger-line {
-      height: 2px;
-      border-radius: 999px;
-      background: var(--text);
-    }
-
-    .side-menu-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(0,0,0,0.35);
-      z-index: 9;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.22s ease;
-    }
-
-    .side-menu-backdrop.open {
-      opacity: 1;
-      pointer-events: auto;
-    }
-
-    .side-menu {
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 260px;
-      max-width: 80vw;
-      height: 100%;
-      background: rgba(5,8,11,0.98);
-      border-right: 1px solid var(--border-subtle);
-      box-shadow: 12px 0 30px rgba(0,0,0,0.7);
-      z-index: 10;
-      transform: translateX(-100%);
-      transition: transform 0.24s ease;
-      display: flex;
-      flex-direction: column;
-      padding: 14px 14px 16px;
-    }
-
-    .side-menu.open {
-      transform: translateX(0);
-    }
-
-    .side-menu-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 14px;
-    }
-
-    .side-menu-logo {
-      width: 130px;
-      height: auto;
-      filter: drop-shadow(0 0 10px rgba(0,0,0,0.8));
-    }
-
-    .side-menu-close {
-      background: transparent;
-      border: 1px solid var(--border-subtle);
-      border-radius: 999px;
-      color: var(--text-muted);
-      width: 26px;
-      height: 26px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      font-size: 1rem;
-    }
-
-    .side-menu-title {
-      font-size: 0.78rem;
-      text-transform: uppercase;
-      letter-spacing: 0.12em;
-      color: var(--text-muted);
-      margin-bottom: 10px;
-    }
-
-    .side-menu-item {
-      width: 100%;
-      text-align: left;
-      border-radius: 999px;
-      padding: 9px 12px;
-      margin-bottom: 8px;
-      border: 1px solid rgba(255,255,255,0.08);
-      background: rgba(10,14,18,0.96);
-      color: var(--text);
-      font-size: 0.84rem;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-
-    .side-menu-item span.label {
-      text-transform: uppercase;
-      letter-spacing: 0.09em;
-      font-size: 0.75rem;
-    }
-
-    .side-menu-item span.chevron {
-      font-size: 0.9rem;
-      color: var(--accent);
-    }
-
-    .side-menu-footer {
-      margin-top: auto;
-      font-size: 0.72rem;
-      color: var(--text-muted);
-      opacity: 0.7;
-    }
-
-    /* CARDS & CONTENT */
-
-    .page-title {
-      font-size: 1.15rem;
-      font-weight: 600;
-      margin: 4px 0 2px;
-    }
-
-    .card {
-      margin-top: 10px;
-      background: linear-gradient(135deg, rgba(255,255,255,0.04), rgba(0,0,0,0.78));
-      border-radius: var(--radius-lg);
-      border: 1px solid var(--border-subtle);
-      box-shadow: var(--shadow-soft);
-      backdrop-filter: blur(16px);
-      padding: 14px;
-    }
-
-    .card-title {
-      font-size: 0.8rem;
-      text-transform: uppercase;
-      letter-spacing: 0.12em;
-      color: var(--text-muted);
-      margin-bottom: 6px;
-    }
-
-    .muted {
-      color: var(--text-muted);
-      font-size: 0.8rem;
-    }
-
-    .profile-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px 24px;
-      font-size: 0.86rem;
-    }
-
-    .profile-label {
-      text-transform: uppercase;
-      letter-spacing: 0.09em;
-      font-size: 0.7rem;
-      color: var(--text-muted);
-      margin-bottom: 2px;
-    }
-
-    .profile-value {
-      font-size: 0.86rem;
-    }
-
-    .uid {
-      font-family: SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-      color: var(--accent);
-      font-size: 0.78rem;
-    }
-
-    .tag-pill {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      border-radius: 999px;
-      padding: 2px 8px;
-      font-size: 0.68rem;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      border: 1px solid rgba(255,255,255,0.12);
-      background: rgba(5,8,11,0.9);
-      color: var(--text-muted);
-    }
-
-    .tag-pill.active {
-      border-color: rgba(18,195,160,0.5);
-      color: var(--accent);
-      background: rgba(18,195,160,0.12);
-    }
-
-    .loads-list {
-      list-style: none;
-      padding-left: 0;
-      margin: 0;
-      font-size: 0.82rem;
-    }
-
-    .loads-list li {
-      padding: 6px 0;
-      border-bottom: 1px solid rgba(255,255,255,0.04);
-    }
-
-    .loads-list li:last-child {
-      border-bottom: none;
-    }
-
-    .load-id {
-      font-family: SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-      font-size: 0.78rem;
-      color: var(--accent);
-    }
-  </style>
+  <meta name="theme-color" content="#0a1119">
+  <link rel="stylesheet" href="dispatch.css">
+  <link rel="stylesheet" href="staff.css">
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+  <script src="dispatch-menu.js"></script>
+  <script src="staff.js"></script>
 </head>
-<body>
-  <!-- Side Menu + Backdrop -->
-  <div id="sideMenuBackdrop" class="side-menu-backdrop" onclick="closeMenu()"></div>
-  <div id="sideMenu" class="side-menu">
-    <div class="side-menu-header">
-      <img src="riteway-logo.png" alt="Riteway Logo" class="side-menu-logo">
-      <button class="side-menu-close" onclick="closeMenu()">✕</button>
-    </div>
-    <div class="side-menu-title">Dispatch Menu</div>
-
-    <button class="side-menu-item" onclick="goToPage('dispatch.html')">
-      <span class="label">Dashboard Home</span>
-      <span class="chevron">›</span>
-    </button>
-
-    <button class="side-menu-item" onclick="goToPage('drivers.html')">
-      <span class="label">All Drivers</span>
-      <span class="chevron">›</span>
-    </button>
-
-    <button class="side-menu-item" onclick="goToPage('invite-driver.html')">
-      <span class="label">Invite New Driver</span>
-      <span class="chevron">›</span>
-    </button>
-
-    <div class="side-menu-footer">
-      Riteway Dispatch · Ops Console
-    </div>
-  </div>
+<body class="driver-page">
+  <dialog id="sideMenu" class="side-menu" aria-labelledby="menuHeading"></dialog>
 
   <div class="page">
     <!-- Header -->
     <div class="header-row">
       <div class="header-left">
-        <button class="hamburger-btn" onclick="toggleMenu()">
-          <div class="hamburger-inner">
-            <div class="hamburger-line"></div>
-            <div class="hamburger-line"></div>
-            <div class="hamburger-line"></div>
-          </div>
+        <button class="hamburger-btn" aria-label="Dispatch menu" aria-controls="sideMenu" aria-expanded="false" aria-haspopup="dialog" type="button">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/></svg>
+          <span>Menu</span>
         </button>
 
         <div class="brand-lockup">
           <img src="riteway-logo.png" alt="Riteway Logo" class="brand-logo">
           <div class="brand-text">
-            <div class="brand-title">Riteway Dispatch</div>
+            <h1 class="brand-title">Riteway Dispatch</h1>
             <div class="brand-subtitle" id="driverHeaderSubtitle">Driver Profile</div>
           </div>
         </div>
@@ -409,19 +44,19 @@
 
     <!-- Profile card -->
     <div class="card">
-      <div class="card-title">Profile Details</div>
+      <h2 class="card-title">Profile Details</h2>
       <div id="profileContent" class="muted">Loading…</div>
     </div>
 
     <!-- Loads card -->
     <div class="card">
-      <div class="card-title">Loads Completed / Assigned</div>
+      <h2 class="card-title">Loads Completed / Assigned</h2>
       <div id="loadsContent" class="muted">Loading…</div>
     </div>
 
     <!-- Scale tickets (future) -->
     <div class="card">
-      <div class="card-title">Scale Tickets (Future)</div>
+      <h2 class="card-title">Scale Tickets (Future)</h2>
       <div class="muted">
         No scale tickets uploaded yet.
       </div>
@@ -429,7 +64,7 @@
 
     <!-- Ratings (future) -->
     <div class="card">
-      <div class="card-title">Customer Ratings &amp; Comments (Future)</div>
+      <h2 class="card-title">Customer Ratings &amp; Comments (Future)</h2>
       <div class="muted">
         No customer feedback yet.
       </div>
@@ -439,31 +74,6 @@
   <script>
     // IMPORTANT: same as other pages
     const ADMIN_API_BASE = 'https://riteway-admin-api.onrender.com';
-    const ADMIN_API_KEY  = 'riteway-super-secret-928374';
-
-    // --- Hamburger menu helpers ---
-    function openMenu() {
-      document.getElementById('sideMenu').classList.add('open');
-      document.getElementById('sideMenuBackdrop').classList.add('open');
-    }
-
-    function closeMenu() {
-      document.getElementById('sideMenu').classList.remove('open');
-      document.getElementById('sideMenuBackdrop').classList.remove('open');
-    }
-
-    function toggleMenu() {
-      const menu = document.getElementById('sideMenu');
-      if (menu.classList.contains('open')) {
-        closeMenu();
-      } else {
-        openMenu();
-      }
-    }
-
-    function goToPage(path) {
-      window.location.href = path;
-    }
 
     function getQueryParam(name) {
       const params = new URLSearchParams(window.location.search);
@@ -488,7 +98,7 @@
       // 1) Load profile
       try {
         const res = await fetch(`${ADMIN_API_BASE}/drivers/${encodeURIComponent(uid)}`, {
-          headers: { 'x-admin-api-key': ADMIN_API_KEY }
+          headers: await staffPortal.headers()
         });
 
         if (!res.ok) {
@@ -560,7 +170,7 @@
       // 2) Load loads (placeholder data from API)
       try {
         const res = await fetch(`${ADMIN_API_BASE}/driver-loads/${encodeURIComponent(uid)}`, {
-          headers: { 'x-admin-api-key': ADMIN_API_KEY }
+          headers: await staffPortal.headers()
         });
 
         if (!res.ok) {
@@ -614,7 +224,7 @@
         .replace(/'/g, '&#039;');
     }
 
-    document.addEventListener('DOMContentLoaded', loadDriverPage);
+    document.addEventListener('DOMContentLoaded', () => staffPortal.ready.then(loadDriverPage));
   </script>
 </body>
 </html>

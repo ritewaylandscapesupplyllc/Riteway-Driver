@@ -1,0 +1,30 @@
+.staff-locked body > :not(#staffGate) { display: none !important; }
+#staffGate {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: #0a1119;
+  color: #f4f8fc;
+}
+#staffForm {
+  display: grid;
+  width: min(420px, 100%);
+  padding: clamp(22px, 5vw, 38px);
+  border: 1px solid #344555;
+  border-radius: 22px;
+  background: #121e2a;
+  box-shadow: 0 20px 60px #02060c70;
+}
+#staffForm img { width: 142px; max-width: 80%; margin: auto; }
+#staffForm h1 { font-size: 1.7rem; margin: 24px 0 8px; text-align: center; }
+#staffForm label { color: #d6e2eb; font-size: 1rem; margin: 16px 0 8px; }
+#staffForm input, #staffForm button {
+  font: inherit; font-size: 1rem; width: 100%; min-height: 50px; border-radius: 10px;
+  padding: 10px 14px; color: white; background: #0a1119; border: 1px solid #718494;
+}
+#staffForm button { color: #082019; background: #48debb; margin-top: 24px; font-weight: 750; cursor: pointer; }
+#staffForm :focus-visible { outline: 3px solid #77f9d9; outline-offset: 3px; }
+#staffForm p { margin: 16px 0 0; color: #efce93; line-height: 1.45; }
+#staffForm p:empty { display: none; }

@@ -1,699 +1,130 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <title>Riteway Live Delivery Tracker</title>
   <meta name="viewport" content="width=device-width, initial-scale=1">
-
-  <!-- Firebase -->
-  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
-
-  <style>
-    :root {
-      --bg: #050608;
-      --bg-elevated: #15191f;
-      --bg-elevated-soft: #1b2129;
-      --accent: #12C3A0;
-      --accent-soft: rgba(18,195,160,0.18);
-      --text: #f5f7fb;
-      --text-muted: #a6afb8;
-      --border-subtle: #252c35;
-      --shadow-soft: 0 18px 40px rgba(0, 0, 0, 0.55);
-      --radius-lg: 18px;
-      --radius-pill: 999px;
-      --chat-fab-right: 16px;
-      --chat-fab-bottom: 16px;
-      --chat-gap: 10px;
-    }
-
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    body {
-      margin:0;
-      min-height:100vh;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      background: radial-gradient(circle at top, #151a20 0, #050608 55%, #020203 100%);
-      color: var(--text);
-      padding: 18px;
-      display:flex;
-      justify-content:center;
-      align-items:flex-start;
-      position:relative;
-      overflow-x:hidden;
-    }
-
-    body::before {
-      content:"";
-      position:fixed;
-      inset:0;
-      background-image:url("riteway-logo-watermark.png");
-      background-repeat:no-repeat;
-      background-position:center;
-      background-size:min(80vw,520px);
-      opacity:0.05;
-      pointer-events:none;
-      z-index:0;
-      filter:drop-shadow(0 0 30px rgba(0,0,0,0.7));
-    }
-
-    .app-shell {
-      width:100%;
-      max-width:900px;
-      position:relative;
-      z-index:1;
-    }
-
-    .logo-wrapper {
-      width:100%;
-      display:flex;
-      justify-content:center;
-      margin-top:10px;
-      margin-bottom:-18px;
-      position:relative;
-      z-index:5;
-    }
-
-    .brand-logo {
-      width:220px;
-      height:auto;
-      display:block;
-      filter:drop-shadow(0 0 10px rgba(0,0,0,0.7));
-    }
-
-    .card {
-      background:linear-gradient(135deg, rgba(255,255,255,0.04), rgba(0,0,0,0.78));
-      border-radius:var(--radius-lg);
-      border:1px solid var(--border-subtle);
-      box-shadow:var(--shadow-soft);
-      backdrop-filter:blur(16px);
-      padding:22px 18px 16px;
-      margin-bottom:14px;
-    }
-
-    .top-ui h1 {
-      margin:4px 0 4px 0;
-      font-size:1.2rem;
-      letter-spacing:0.12em;
-      text-transform:uppercase;
-      color:var(--accent);
-      text-align:center;
-    }
-
-    .hint {
-      color:var(--text-muted);
-      max-width:480px;
-      margin:0 auto 10px auto;
-      font-size:0.85rem;
-      text-align:center;
-    }
-
-    .inputs-row {
-      display:flex;
-      flex-wrap:wrap;
-      justify-content:center;
-      gap:10px;
-      margin-top:10px;
-    }
-
-    input[type="text"], button {
-      font-size:0.95rem;
-      border-radius:var(--radius-pill);
-      padding:9px 14px;
-    }
-
-    input[type="text"] {
-      min-width:180px;
-      max-width:260px;
-      width:100%;
-      background:rgba(10,13,18,0.9);
-      border:1px solid var(--border-subtle);
-      color:var(--text);
-    }
-
-    input::placeholder {
-      color:rgba(166,175,184,0.75);
-    }
-
-    input:focus {
-      outline:none;
-      border-color:var(--accent);
-      box-shadow:0 0 0 1px var(--accent-soft);
-    }
-
-    button {
-      border:none;
-      background:var(--accent);
-      color:#031210;
-      font-weight:600;
-      cursor:pointer;
-      box-shadow:0 8px 20px rgba(18,195,160,0.45);
-      text-transform:uppercase;
-      letter-spacing:0.06em;
-    }
-
-    button:hover {
-      background:#11ae8c;
-    }
-
-    .details {
-      margin:14px auto 0 auto;
-      max-width:480px;
-      text-align:left;
-      background:rgba(5,8,11,0.96);
-      padding:14px 14px 10px;
-      border-radius:12px;
-      border-left:3px solid var(--accent);
-      box-shadow:0 1px 3px rgba(0,0,0,0.5);
-      font-size:0.85rem;
-    }
-
-    .details p {
-      margin:4px 0;
-    }
-
-    .details p strong {
-      color:var(--accent);
-    }
-
-    .chat-widget {
-      position: fixed;
-      right: var(--chat-fab-right);
-      bottom: var(--chat-fab-bottom);
-      z-index: 10030;
-    }
-
-    .chat-card {
-      position: absolute;
-      right: 0;
-      bottom: calc(100% + var(--chat-gap));
-      width: min(360px, calc(100vw - 24px));
-      background: rgba(5, 8, 11, 0.96);
-      border-radius: 12px;
-      border: 1px solid rgba(255,255,255,0.08);
-      padding: 10px;
-      box-shadow: 0 20px 40px rgba(0,0,0,0.52);
-      opacity: 0;
-      visibility: hidden;
-      pointer-events: none;
-      transform: scale(0.96);
-      transform-origin: bottom right;
-      transition:
-        opacity 0.2s ease,
-        transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
-        visibility 0s linear 0.24s;
-      will-change: transform, opacity;
-    }
-
-    .chat-card.open {
-      opacity: 1;
-      visibility: visible;
-      pointer-events: auto;
-      transform: scale(1);
-      transition:
-        opacity 0.2s ease,
-        transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
-        visibility 0s linear 0s;
-    }
-
-    .chat-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 8px;
-      font-size: 0.72rem;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--text-muted);
-    }
-
-    .chat-header-actions {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .chat-status {
-      font-size: 0.68rem;
-      color: var(--text-muted);
-    }
-
-    .chat-close-btn {
-      width: 24px;
-      height: 24px;
-      border-radius: 999px;
-      border: 1px solid rgba(255,255,255,0.15);
-      background: rgba(255,255,255,0.04);
-      color: var(--text-muted);
-      font-size: 0.85rem;
-      line-height: 1;
-      padding: 0;
-      box-shadow: none;
-      text-transform: none;
-      letter-spacing: normal;
-    }
-
-    .chat-close-btn:hover {
-      background: rgba(255,255,255,0.12);
-    }
-
-    .chat-messages {
-      max-height: 220px;
-      overflow-y: auto;
-      border: 1px solid rgba(255,255,255,0.06);
-      background: rgba(2, 4, 7, 0.9);
-      border-radius: 10px;
-      padding: 8px;
-      display: flex;
-      flex-direction: column;
-      gap: 7px;
-    }
-
-    .chat-empty {
-      text-align: center;
-      color: var(--text-muted);
-      font-size: 0.8rem;
-      padding: 10px 6px;
-    }
-
-    .chat-message {
-      max-width: 86%;
-      border-radius: 10px;
-      padding: 7px 8px;
-      font-size: 0.82rem;
-      line-height: 1.3;
-      border: 1px solid transparent;
-    }
-
-    .chat-message.customer {
-      align-self: flex-end;
-      background: rgba(18,195,160,0.16);
-      border-color: rgba(18,195,160,0.4);
-    }
-
-    .chat-message.dispatch {
-      align-self: flex-start;
-      background: rgba(255,255,255,0.06);
-      border-color: rgba(255,255,255,0.12);
-    }
-
-    .chat-meta {
-      margin-top: 3px;
-      font-size: 0.66rem;
-      color: var(--text-muted);
-    }
-
-    .chat-compose {
-      display: grid;
-      grid-template-columns: 1fr auto;
-      gap: 8px;
-      margin-top: 8px;
-    }
-
-    .chat-compose input {
-      min-width: 0;
-      max-width: none;
-      background: rgba(10,13,18,0.9);
-      border: 1px solid var(--border-subtle);
-      color: var(--text);
-      border-radius: var(--radius-pill);
-      padding: 8px 12px;
-      font-size: 0.84rem;
-    }
-
-    .chat-compose button {
-      padding: 8px 12px;
-      font-size: 0.75rem;
-      box-shadow: none;
-    }
-
-    .chat-compose input:disabled,
-    .chat-compose button:disabled {
-      opacity: 0.55;
-      cursor: not-allowed;
-    }
-
-    .chat-fab {
-      position: relative;
-      border-radius: 999px;
-      border: 1px solid rgba(18,195,160,0.38);
-      background: linear-gradient(135deg, rgba(18,195,160,0.22), rgba(18,225,181,0.18));
-      color: var(--text);
-      font-size: 0.76rem;
-      font-weight: 600;
-      padding: 10px 14px;
-      box-shadow: 0 12px 24px rgba(0,0,0,0.42);
-      letter-spacing: 0.04em;
-      text-transform: none;
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-    }
-
-    .chat-fab-icon {
-      font-size: 0.92rem;
-      line-height: 1;
-    }
-
-    .eta-label {
-      font-weight:bold;
-      color:var(--accent);
-    }
-
-    .eta-value {
-      font-weight:normal;
-      color:var(--text);
-    }
-
-    .map-card {
-      background:#05070b;
-      border-radius:var(--radius-lg);
-      border:1px solid var(--border-subtle);
-      padding:12px;
-      box-shadow:var(--shadow-soft);
-    }
-
-    .map-wrapper {
-      position:relative;
-      margin-top:4px;
-      border-radius:12px;
-      overflow:hidden;
-    }
-
-    #map {
-      height:500px;
-      width:100%;
-      border-radius:12px;
-    }
-
-    .completed-wrapper {
-      margin-top: 4px;
-      border-radius: 14px;
-      border: 1px solid rgba(18,195,160,0.3);
-      background:
-        radial-gradient(circle at 18% 22%, rgba(18,195,160,0.18), transparent 44%),
-        radial-gradient(circle at 84% 16%, rgba(255,255,255,0.12), transparent 36%),
-        linear-gradient(145deg, #0b1418 0%, #06080b 55%, #050608 100%);
-      min-height: 500px;
-      padding: 24px 18px;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      overflow: hidden;
-      box-shadow: 0 0 0 1px rgba(255,255,255,0.03) inset;
-    }
-
-    .completed-inner {
-      width: 100%;
-      max-width: 520px;
-      margin: 0 auto;
-      padding: 22px 16px;
-      border-radius: 16px;
-      border: 1px solid rgba(255,255,255,0.1);
-      background: rgba(4, 7, 11, 0.72);
-      backdrop-filter: blur(12px);
-      box-shadow: 0 20px 40px rgba(0,0,0,0.45);
-    }
-
-    .completed-logo {
-      width: 180px;
-      max-width: 70%;
-      display: block;
-      margin: 0 auto 14px;
-      filter: drop-shadow(0 10px 18px rgba(0,0,0,0.7));
-    }
-
-    .completed-kicker {
-      margin: 0;
-      font-size: 0.72rem;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      color: var(--accent);
-    }
-
-    .completed-title {
-      margin: 6px 0 6px;
-      font-size: 1.45rem;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-      color: var(--text);
-    }
-
-    .completed-subtitle {
-      margin: 0 0 14px;
-      font-size: 0.88rem;
-      color: var(--text-muted);
-      line-height: 1.45;
-    }
-
-    .completed-pill {
-      display: inline-block;
-      margin-bottom: 14px;
-      padding: 5px 11px;
-      border-radius: 999px;
-      border: 1px solid rgba(18,195,160,0.38);
-      color: var(--text);
-      background: rgba(18,195,160,0.13);
-      font-size: 0.72rem;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-    }
-
-    .completed-review-btn {
-      padding: 10px 16px;
-      font-size: 0.78rem;
-      border-radius: var(--radius-pill);
-      background: linear-gradient(135deg, #12C3A0, #19e8bc);
-      box-shadow: 0 10px 24px rgba(18,195,160,0.45);
-    }
-
-    /* NEW: loading illustration wrapper */
-    .loading-wrapper {
-      margin-top:4px;
-      border-radius:12px;
-      padding:18px 12px 14px;
-      display:none; /* toggled via JS */
-      flex-direction:column;
-      align-items:center;
-      justify-content:center;
-      text-align:center;
-      background: radial-gradient(circle at top, #151a20 0, #050608 55%, #020203 100%);
-    }
-
-    .loading-wrapper img {
-      max-width:260px;
-      width:70%;
-      height:auto;
-      display:block;
-      margin-bottom:12px;
-      filter:drop-shadow(0 12px 24px rgba(0,0,0,0.8));
-      border-radius:16px;
-    }
-
-    .loading-wrapper p {
-      margin:4px 0;
-      font-size:0.95rem;
-      color:var(--text-muted);
-    }
-
-    .loading-wrapper p strong {
-      color:var(--accent);
-    }
-
-    #fullscreenToggle {
-      margin-top:10px;
-      font-size:0.8rem;
-      width:auto;
-      max-width:none;
-      padding:6px 12px;
-      border-radius:var(--radius-pill);
-      border:1px solid var(--accent-soft);
-      background:rgba(5,8,11,0.9);
-      color:var(--text-muted);
-      display:none;
-      box-shadow:none;
-      letter-spacing:0.08em;
-      text-transform:uppercase;
-    }
-
-    body.fullscreen-active {
-      padding:0;
-      overflow:hidden;
-    }
-
-    body.fullscreen-active .top-ui {
-      display:none;
-    }
-
-    body.fullscreen-active .app-shell {
-      max-width:none;
-    }
-
-    body.fullscreen-active .card.map-card {
-      position:fixed;
-      inset:0;
-      margin:0;
-      border-radius:0;
-      border:none;
-      padding:0;
-      z-index:9999;
-    }
-
-    body.fullscreen-active .map-wrapper {
-      position:absolute;
-      inset:0;
-      margin:0;
-      border-radius:0;
-    }
-
-    body.fullscreen-active #map {
-      height:100%;
-      width:100%;
-      border-radius:0;
-    }
-
-    body.fullscreen-active #fullscreenToggle {
-      position:absolute;
-      top:12px;
-      right:12px;
-      z-index:10000;
-      background:rgba(0,0,0,0.75);
-    }
-
-    body.fullscreen-active .chat-widget {
-      display: none !important;
-    }
-
-    @media (max-width:600px) {
-      :root {
-        --chat-fab-right: 10px;
-        --chat-fab-bottom: 10px;
-        --chat-gap: 8px;
-      }
-      #map {
-        height:380px;
-      }
-      .completed-wrapper {
-        min-height: 380px;
-        padding: 16px 12px;
-      }
-      .completed-title {
-        font-size: 1.18rem;
-      }
-      .chat-card {
-        right: 0;
-        width: min(360px, calc(100vw - 20px));
-      }
-      .card {
-        padding:20px 14px 14px;
-      }
-      .details {
-        margin-top:10px;
-      }
-    }
-  </style>
+  <meta name="theme-color" content="#0a1119">
+  <meta name="referrer" content="origin">
+  <link rel="icon" type="image/png" href="riteway-logo.png">
+
+  <link rel="stylesheet" href="customer.css">
 </head>
 <body>
 
-  <div class="app-shell">
+  <header class="masthead">
     <div class="logo-wrapper">
-      <img src="riteway-logo.png" alt="Riteway Logo" class="brand-logo">
-    </div>
-
-    <div class="card top-ui">
-      <h1>Delivery Tracker</h1>
-      <p class="hint">Enter your Delivery ID to see your truck in real time.</p>
-
-      <div class="inputs-row">
-        <input type="text" id="deliveryId" placeholder="RITE123">
-        <button onclick="loadTracking()">Track My Delivery</button>
+      <img src="riteway-logo.png" alt="Riteway" class="brand-logo">
+      <div class="brand-service">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 0 1 14 0Z"/>
+          <circle cx="12" cy="10" r="2.5"/>
+        </svg>
+        Delivery tracker
       </div>
+    </div>
+  </header>
+
+  <main class="app-shell">
+    <section class="card top-ui" aria-labelledby="lookupTitle">
+      <h1 id="lookupTitle"><span class="welcome-text">Track your delivery</span><span class="tracking-text">Your delivery</span></h1>
+      <p class="hint">Enter your delivery ID to check your order status and see your truck on the map when tracking is available.</p>
+
+      <label for="deliveryId">Delivery ID</label>
+      <div class="inputs-row">
+        <input type="text" id="deliveryId" placeholder="e.g. RITE123" aria-describedby="lookupStatus"
+          autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="off" enterkeyhint="go">
+        <button type="button" onclick="loadTracking()" class="track-action" aria-controls="details">
+          <span class="welcome-text">Track my delivery</span><span class="tracking-text">Track</span>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M13 5l7 7-7 7"/></svg>
+        </button>
+      </div>
+      <p id="lookupStatus" role="status"></p>
 
       <div id="details" class="details" style="display:none;">
-        <p><strong>Customer:</strong> <span id="customerName"></span></p>
-        <p><strong>Address:</strong> <span id="address"></span></p>
-        <p><strong>Items:</strong> <span id="items"></span></p>
-        <p><span class="eta-label">ETA:</span> <span id="eta" class="eta-value">Waiting for driver…</span></p>
+        <div class="arrival" role="status">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>
+          </svg>
+          <div><span class="eta-label">Estimated arrival</span><span id="eta" class="eta-value">Waiting for driver…</span></div>
+        </div>
+        <dl class="order-data">
+          <div><dt>Customer</dt><dd id="customerName"></dd></div>
+          <div><dt>Delivery address</dt><dd id="address"></dd></div>
+          <div><dt>Items</dt><dd id="items"></dd></div>
+        </dl>
       </div>
-
+    </section>
+    <div class="welcome-art" aria-hidden="true">
+      <img src="customer-haul.svg" alt="" width="760" height="512">
     </div>
 
     <div class="chat-widget">
-      <div id="chatCard" class="chat-card">
+      <section id="chatCard" class="chat-card" aria-labelledby="chatTitle">
         <div class="chat-header">
-          <span>Chat With Dispatch</span>
+          <h2 id="chatTitle">Chat with dispatch</h2>
           <div class="chat-header-actions">
-            <span class="chat-status" id="chatStatusText">Connecting…</span>
-            <button id="chatCloseBtn" class="chat-close-btn" type="button" aria-label="Close chat">✕</button>
+            <span class="chat-status" id="chatStatusText" role="status">Connecting…</span>
+            <button id="chatCloseBtn" class="chat-close-btn" type="button" aria-label="Close chat">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+            </button>
           </div>
         </div>
-        <div id="customerChatMessages" class="chat-messages">
+        <div id="customerChatMessages" class="chat-messages" role="log" tabindex="0" aria-label="Messages">
           <div class="chat-empty">No messages yet.</div>
         </div>
         <div class="chat-compose">
-          <input id="customerChatInput" type="text" placeholder="Message dispatch..." maxlength="600" disabled>
+          <input id="customerChatInput" type="text" placeholder="Message dispatch…" aria-label="Message dispatch" enterkeyhint="send" maxlength="600" disabled>
           <button id="customerChatSendBtn" type="button" onclick="sendCustomerMessage()" disabled>Send</button>
         </div>
-      </div>
-      <button id="chatFab" class="chat-fab" type="button" style="display:none;" aria-label="Open messages">
-        <span class="chat-fab-icon">💬</span>
-        <span>Message</span>
+      </section>
+      <button id="chatFab" class="chat-fab" type="button" style="display:none;" aria-controls="chatCard">
+        <svg class="icon chat-fab-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M20 15a3 3 0 0 1-3 3H9l-6 4V6a3 3 0 0 1 3-3h11a3 3 0 0 1 3 3Z"/>
+          <path d="M7.5 8h8m-8 5h5"/>
+        </svg>
+        <span>Message dispatch</span>
       </button>
     </div>
 
     <div class="card map-card">
       <!-- MAP WRAPPER (hidden while loading) -->
       <div class="map-wrapper" id="mapWrapper">
-        <div id="map"></div>
+        <div id="map" role="region" aria-label="Delivery map"></div>
       </div>
 
-      <!-- NEW LOADING ILLUSTRATION WRAPPER -->
-      <div class="loading-wrapper" id="loadingWrapper">
-        <img src="riteway-loading.png" alt="Loading your delivery">
-        <p><strong>We are loading your delivery</strong></p>
-        <p>Once your truck leaves the pit, you’ll see it live on the map.</p>
+      <div class="loading-wrapper" id="loadingWrapper" role="status">
+        <img src="customer-haul.svg" width="760" height="512" alt="">
+        <h2>Preparing your delivery</h2>
+        <p>The map will appear here when live tracking is available.</p>
       </div>
 
       <div class="completed-wrapper" id="completedWrapper">
         <div class="completed-inner">
-          <img src="riteway-logo.png" alt="Riteway Logo" class="completed-logo">
-          <p class="completed-kicker">Riteway Delivery</p>
-          <h2 class="completed-title">Delivery Complete</h2>
-          <p class="completed-subtitle">Thank you for choosing Riteway. If we earned it, we would value a quick Google review.</p>
+          <svg class="icon completed-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>
+          <h2 class="completed-title">Delivery complete</h2>
           <div class="completed-pill" id="completedDeliveryIdLabel">Delivery</div>
+          <p class="completed-subtitle">Thank you for choosing Riteway. How did we do?</p>
           <div>
-            <button id="reviewBtnMap" class="completed-review-btn" type="button">Leave Google Review</button>
+            <button id="reviewBtnMap" class="completed-review-btn" type="button">
+              Leave a Google review
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11"/></svg>
+            </button>
           </div>
         </div>
       </div>
 
-      <div style="text-align:right; margin-top:6px;">
-        <button id="fullscreenToggle" onclick="toggleFullscreen()">Full Screen Map</button>
+      <div class="map-controls">
+        <button id="fullscreenToggle" type="button" aria-controls="map" onclick="toggleFullscreen()">Full Screen Map</button>
       </div>
     </div>
-  </div>
+  </main>
 
   <!-- Google Maps (with geometry for distance & heading) -->
   <script async defer src="https://maps.googleapis.com/maps/api/js?key=AIzaSyA955mtbdY2qg_kvyLxWOV1yWN5NYenHcI&libraries=places,geometry"></script>
 
     <script>
-    const firebaseConfig = {
-      apiKey: "AIzaSyDmyq_bxVHipY5UxZY-28sXUu0-fJvL69I",
-      authDomain: "ritewaytracking-3e9d0.firebaseapp.com",
-      databaseURL: "https://ritewaytracking-3e9d0-default-rtdb.firebaseio.com",
-      projectId: "ritewaytracking-3e9d0",
-      storageBucket: "ritewaytracking-3e9d0.firebasestorage.app",
-      messagingSenderId: "817275576166",
-      appId: "1:817275576166:web:56a92bcaf8f60d52a0b2a7"
-    };
-
-    firebase.initializeApp(firebaseConfig);
-    const database = firebase.database();
+    const TRACKER_API = 'https://riteway-admin-api.onrender.com/track/';
 
     const TRUCK_ICON_URL = 'riteway-truck-marker.png';
     const ROTATION_OFFSET = 90; // cab points in direction of travel
@@ -716,18 +147,17 @@
 
     // status & latest location tracking
     let currentStatus = null; // 'pending', 'loading', 'en_route', 'complete'
-    let latestLoc = null;     // last location object from Firebase (customerLocation)
+    let latestLoc = null;
     let currentDeliveryId = '';
-    let activeCustomerChatRef = null;
+    let stream = null, destination = null, locationExpiry = null;
     let trackerCodeValidated = false;
-    let trackerPresenceRef = null;
     let trackerHeartbeatTimer = null;
     let trackerPresenceActive = false;
     let customerChatLastSentAt = 0;
     let customerChatRecentSendMs = [];
-    let lastChatCleanupDeliveryId = '';
+    let sending = false;
     let chatWidgetOpen = false;
-    const trackerSessionId = 'tracker_' + Math.random().toString(36).slice(2, 10) + '_' + Date.now();
+    let trackerSessionId = '';
 
     const AVG_SPEED_MPH = 35;
     const AVG_SPEED_MPS = AVG_SPEED_MPH * 1609.34 / 3600;
@@ -771,11 +201,12 @@
 
       if (!mapWrapper || !loadingWrapper || !completedWrapper) return;
 
-      const isLoadingStatus = currentStatus === 'loading';
-      const isEnRouteButNotVisible = currentStatus === 'en_route' && !latestLoc;
       const isCompleted = isCompletedStatus(currentStatus);
-
-      const showLoading = isLoadingStatus || isEnRouteButNotVisible;
+      const showLoading = !trackerCodeValidated || currentStatus !== 'en_route' || !latestLoc;
+      if (showLoading) {
+        document.body.classList.remove('fullscreen-active');
+        fullscreenBtn.textContent = 'Full Screen Map';
+      }
 
       if (isCompleted) {
         completedWrapper.style.display = 'flex';
@@ -953,18 +384,6 @@
 
     function loadTracking() {
       const deliveryId = document.getElementById('deliveryId').value.trim().toUpperCase();
-      if (!deliveryId) {
-        alert("Please enter your Delivery ID");
-        return;
-      }
-
-      if (typeof google === 'undefined' || !google.maps) {
-        alert("Map is still loading. Please wait a moment and try again.");
-        return;
-      }
-
-      geocoder = new google.maps.Geocoder();
-
       startTracking(deliveryId);
     }
 
@@ -1041,116 +460,137 @@
       if (btn) btn.disabled = !enabled;
     }
 
+    function trackRequest(action, body, method = 'POST') {
+      return fetch(TRACKER_API + encodeURIComponent(currentDeliveryId) + '/' + action, {
+        method, headers: { 'Content-Type': 'application/json' }, cache: 'no-store',
+        keepalive: method === 'DELETE', body: body && JSON.stringify(body)
+      }).then(response => {
+        if (!response.ok) throw new Error('Please try again.');
+      });
+    }
+
     function stopTrackerPresence() {
-      if (trackerHeartbeatTimer) {
-        clearInterval(trackerHeartbeatTimer);
-        trackerHeartbeatTimer = null;
+      clearInterval(trackerHeartbeatTimer);
+      if (trackerHeartbeatTimer && currentDeliveryId) {
+        trackRequest('presence/' + trackerSessionId, null, 'DELETE').catch(() => {});
       }
+      trackerHeartbeatTimer = null;
       trackerPresenceActive = false;
-      if (trackerPresenceRef) {
-        trackerPresenceRef.remove().catch(() => {});
-        trackerPresenceRef = null;
-      }
+      setCustomerChatEnabled(false);
     }
 
-    function startTrackerPresence(deliveryId) {
+    function startTrackerPresence() {
+      if (trackerHeartbeatTimer) return;
+      const source = stream;
+      const beat = async () => {
+        let online = false;
+        try {
+          await trackRequest('presence', {sessionId: trackerSessionId});
+          online = true;
+        } catch { /* Retry at next heartbeat. */ }
+        if (stream !== source || !trackerHeartbeatTimer || !trackerCodeValidated) return;
+        trackerPresenceActive = online;
+        setCustomerChatStatus(online ? 'Live' : 'Reconnecting…');
+        setCustomerChatEnabled(online && !sending);
+      };
+      trackerHeartbeatTimer = setInterval(beat, TRACKER_HEARTBEAT_MS);
+      beat();
+    }
+
+    function clearTruck() {
+      clearTimeout(locationExpiry);
+      truckInfoWindow?.close();
+      for (const item of [truckMarker, truckGlow, truckOverlay]) item?.setMap(null);
+      truckOverlay = truckMarker = truckGlow = truckInfoWindow = lastTruckPos = latestLoc = null;
+      introPlayed = false;
+      internalZoomChange = false;
+      updateViewForStatus();
+      refreshEtaText();
+    }
+
+    function resetTracking() {
+      stream?.close();
+      stream = null;
       stopTrackerPresence();
-      if (!deliveryId) return;
-
-      const ref = database.ref('deliveries/' + deliveryId + '/activeTrackers/' + trackerSessionId);
-      trackerPresenceRef = ref;
-      const nowIso = new Date().toISOString();
-
-      const writePresence = () => ref.update({
-        sessionId: trackerSessionId,
-        source: 'customer-tracker',
-        lastSeenAt: new Date().toISOString(),
-        userAgent: navigator.userAgent || ''
-      });
-
-      ref.set({
-        sessionId: trackerSessionId,
-        source: 'customer-tracker',
-        startedAt: nowIso,
-        lastSeenAt: nowIso,
-        userAgent: navigator.userAgent || ''
-      }).then(() => {
-        trackerPresenceActive = true;
-        trackerHeartbeatTimer = setInterval(() => {
-          writePresence().catch(() => {});
-        }, TRACKER_HEARTBEAT_MS);
-        ref.onDisconnect().remove().catch(() => {});
-      }).catch(err => {
-        console.error('Unable to start tracker presence:', err);
-        trackerPresenceActive = false;
-      });
-    }
-
-    function stopCustomerChatListener() {
-      if (activeCustomerChatRef) {
-        activeCustomerChatRef.off();
-        activeCustomerChatRef = null;
-      }
-    }
-
-    function startCustomerChat(deliveryId) {
-      currentDeliveryId = deliveryId || '';
-      const chatInput = document.getElementById('customerChatInput');
-
-      stopCustomerChatListener();
-      stopTrackerPresence();
+      currentDeliveryId = '';
       trackerCodeValidated = false;
-      customerChatRecentSendMs = [];
-      customerChatLastSentAt = 0;
-      setReviewPromptVisible(false);
+      currentStatus = null;
+      destMarker?.setMap(null);
+      destMarker = destLatLng = null;
+      destination = null;
+      clearTruck();
       setChatLauncherVisible(false);
-      setChatWidgetOpen(false);
+      setReviewPromptVisible(false);
+      renderCustomerChat([]);
+      sending = false;
+      document.getElementById('customerChatInput').value = '';
+      document.getElementById('details').style.display = 'none';
+      for (const id of ['customerName','address','items']) document.getElementById(id).textContent = '';
+    }
 
-      if (!currentDeliveryId) {
-        if (chatInput) chatInput.value = '';
-        setCustomerChatStatus('Enter a tracker code');
-        setCustomerChatEnabled(false);
-        setReviewPromptVisible(false);
+    function lookupMessage(message) {
+      document.getElementById('lookupStatus').textContent = message;
+    }
+
+    function displayUpdate(data) {
+      if (!data?.details) {
+        resetTracking();
+        lookupMessage('Delivery not found. Check your ID and try again.');
         return;
       }
+      lookupMessage('');
+      const { details, status, customerLocation: loc } = data;
+      trackerCodeValidated = true;
+      currentStatus = status;
+      const age = Date.now() - Date.parse(loc?.ts);
+      const showTruck = status === 'en_route' && window.google?.maps &&
+        Number.isFinite(loc?.lat) && Number.isFinite(loc?.lng) &&
+        Math.abs(loc.lat) <= 90 && Math.abs(loc.lng) <= 180 && age >= -5000 && age < 60000;
+      if (showTruck && !map) initMap(loc);
+      for (const id of ['customerName','address','items']) {
+        document.getElementById(id).textContent = details[id] || 'N/A';
+      }
+      document.getElementById('details').style.display = 'block';
+      if (map && details.address !== destination) {
+        destination = details.address;
+        destMarker?.setMap(null);
+        destLatLng = destMarker = null;
+        if (destination && geocoder) locateDestination(details, stream);
+      }
+      const complete = isCompletedStatus(status);
+      setReviewPromptVisible(complete);
+      setChatLauncherVisible(!complete);
+      if (complete) {
+        stream?.close();
+        stream = null;
+        stopTrackerPresence();
+        setCustomerChatStatus('Delivery complete');
+      } else {
+        startTrackerPresence();
+        const messages = Object.entries(data.chatMessages || {});
+        renderCustomerChat(messages.map(([,msg]) => msg).sort((a,b) => a.createdAtMs - b.createdAtMs));
+        const keys = messages.filter(([,msg]) => msg.senderType === 'dispatch' && !msg.readByCustomerAtMs)
+          .slice(-100).map(([key]) => key);
+        if (keys.length) trackRequest('seen', { keys, sessionId: trackerSessionId }).catch(() => {});
+      }
 
-      setChatLauncherVisible(true);
-      setCustomerChatStatus('Validating tracker code...');
-      setCustomerChatEnabled(false);
-
-      activeCustomerChatRef = database
-        .ref('deliveries/' + currentDeliveryId + '/chatMessages')
-        .limitToLast(100);
-
-      activeCustomerChatRef.on('value', snapshot => {
-        const val = snapshot.val() || {};
-        const rows = Object.entries(val).map(([key, msg]) => ({ key, ...(msg || {}) }));
-        rows.sort((a, b) => {
-          const aMs = Number(a && a.createdAtMs) || Date.parse(a && a.createdAt) || 0;
-          const bMs = Number(b && b.createdAtMs) || Date.parse(b && b.createdAt) || 0;
-          return aMs - bMs;
-        });
-
-        if (trackerCodeValidated) {
-          const nowMs = Date.now();
-          const nowIso = new Date(nowMs).toISOString();
-          const receiptUpdates = {};
-          rows.forEach(msg => {
-            if (msg.senderType === 'dispatch' && !Number(msg.readByCustomerAtMs) && msg.key) {
-              receiptUpdates[msg.key + '/readByCustomerAtMs'] = nowMs;
-              receiptUpdates[msg.key + '/readByCustomerAt'] = nowIso;
-            }
-          });
-          if (Object.keys(receiptUpdates).length) {
-            database.ref('deliveries/' + currentDeliveryId + '/chatMessages').update(receiptUpdates).catch(() => {});
-          }
-        }
-
-        renderCustomerChat(rows);
-      });
+      if (!showTruck) {
+        clearTruck();
+        if (!map && loc) lookupMessage('Map unavailable. Reload to try again.');
+        return;
+      }
+      clearTimeout(locationExpiry);
+      locationExpiry = setTimeout(clearTruck, 60000 - Math.max(age, 0));
+      if (latestLoc?.ts === loc.ts && latestLoc.lat === loc.lat && latestLoc.lng === loc.lng) return;
+      const firstPin = !latestLoc;
+      latestLoc = loc;
+      updateViewForStatus();
+      google.maps.event.trigger(map, 'resize');
+      if (firstPin) map.setCenter({lat: loc.lat, lng: loc.lng});
+      renderTruck(loc);
     }
 
-    function sendCustomerMessage() {
+    async function sendCustomerMessage() {
       if (!currentDeliveryId) return;
       if (!trackerCodeValidated || !trackerPresenceActive) {
         alert('Open tracking with a valid tracker code before messaging dispatch.');
@@ -1175,33 +615,66 @@
         return;
       }
 
-      const payload = {
-        text: text.slice(0, 600),
-        senderType: 'customer',
-        senderLabel: 'Customer',
-        createdAt: new Date(nowMs).toISOString(),
-        createdAtMs: nowMs
-      };
-
-      database.ref('deliveries/' + currentDeliveryId + '/chatMessages').push(payload)
-        .then(() => {
-          customerChatLastSentAt = nowMs;
-          customerChatRecentSendMs.push(nowMs);
-          input.value = '';
+      if (sending) return;
+      const source = stream;
+      sending = true;
+      setCustomerChatEnabled(false);
+      try {
+        await trackRequest('messages', {text: text.slice(0, 600), sessionId: trackerSessionId});
+        if (stream !== source) return;
+        customerChatLastSentAt = nowMs;
+        customerChatRecentSendMs.push(nowMs);
+        input.value = '';
+      } catch {
+        if (stream === source) setCustomerChatStatus('Could not send. Try again.');
+      } finally {
+        if (stream === source) {
+          sending = false;
+          setCustomerChatEnabled(trackerPresenceActive);
           input.focus();
-        })
-        .catch(err => {
-          console.error('Failed to send customer message:', err);
-          alert('Message failed to send. Please try again.');
-        });
+        }
+      }
     }
 
     function startTracking(deliveryId) {
-      startCustomerChat(deliveryId);
+      resetTracking();
+      if (!/^[A-Z0-9][A-Z0-9 _-]{0,79}$/.test(deliveryId)) {
+        lookupMessage('Enter the delivery ID from your tracking link.');
+        return;
+      }
+      lookupMessage('Checking your delivery…');
+      currentDeliveryId = deliveryId;
+      trackerSessionId = Array.from(crypto.getRandomValues(new Uint8Array(16)),
+        n => n.toString(16).padStart(2, '0')).join('');
+      followTruck = true;
+      const source = new EventSource(TRACKER_API + encodeURIComponent(deliveryId) + '/stream?sessionId=' + trackerSessionId);
+      stream = source;
+      source.onmessage = event => {
+        if (source !== stream) return;
+        let data;
+        try { data = JSON.parse(event.data); }
+        catch { data = null; }
+        displayUpdate(data);
+      };
+      source.onerror = () => {
+        if (source !== stream) return;
+        if (source.readyState === EventSource.CLOSED) {
+          resetTracking();
+          lookupMessage('Unable to connect. Check the ID and try again.');
+          return;
+        }
+        stopTrackerPresence();
+        setCustomerChatStatus('Reconnecting…');
+        clearTruck();
+        lookupMessage('Connection lost. Reconnecting…');
+      };
+    }
 
+    function initMap(loc) {
+      geocoder = new google.maps.Geocoder();
       if (!map) {
         map = new google.maps.Map(document.getElementById('map'), {
-          center: { lat: 40.612, lng: -112.464 },
+          center: { lat: loc.lat, lng: loc.lng },
           zoom: 12,
           gestureHandling: 'greedy'
         });
@@ -1219,181 +692,90 @@
 
       initTruckOverlayClass();
 
-      destLatLng = null;
-      lastTruckPos = null;
-      introPlayed = false;
-      followTruck = true;
-      truckOverlay = null;
+    }
 
-      currentStatus = null;
-      latestLoc = null;
-      refreshEtaText();
-      updateViewForStatus();
+    function locateDestination(details, source) {
+      if (details.address) {
+        geocoder.geocode({ address: details.address }, (results, status) => {
+          if (source !== stream || details.address !== destination) return;
+          if (status === 'OK' && results[0]) {
+            destLatLng = results[0].geometry.location;
 
-      const deliveryRef = database.ref('deliveries/' + deliveryId);
+            const destIcon = {
+              path: "M0,-10 L6,-2 L6,6 L-6,6 L-6,-2 Z",
+              fillColor: "#333333",
+              fillOpacity: 1,
+              strokeColor: "#12C3A0",
+              strokeWeight: 2,
+              scale: 1.3
+            };
 
-      // Clear previous listeners
-      deliveryRef.child('customerLocation').off();
-      deliveryRef.child('status').off();
+            if (!destMarker) {
+              destMarker = new google.maps.Marker({
+                position: destLatLng,
+                map: map,
+                title: 'Delivery Destination',
+                icon: destIcon
+              });
+            } else {
+              destMarker.setPosition(destLatLng);
+              destMarker.setIcon(destIcon);
+            }
 
-      // STATUS LISTENER
-      deliveryRef.child('status').on('value', snapshot => {
-        currentStatus = snapshot.val();
-        if (isCompletedStatus(currentStatus)) {
-          setCustomerChatStatus('Delivery complete');
-          setCustomerChatEnabled(false);
-          setReviewPromptVisible(true);
-          setChatLauncherVisible(false);
-          setChatWidgetOpen(false);
-          stopTrackerPresence();
-          if (currentDeliveryId && lastChatCleanupDeliveryId !== currentDeliveryId) {
-            lastChatCleanupDeliveryId = currentDeliveryId;
-            database.ref('deliveries/' + currentDeliveryId).update({
-              chatMessages: null,
-              activeTrackers: null
-            }).catch(err => {
-              console.error('Failed clearing completed delivery chat:', err);
-            });
+            tryIntroZoom();
+            refreshEtaText(latestLoc?.ts);
           }
-        } else if (trackerCodeValidated) {
-          setCustomerChatStatus('Live');
-          setCustomerChatEnabled(true);
-          setReviewPromptVisible(false);
-          setChatLauncherVisible(true);
-        }
-        refreshEtaText();
-        updateViewForStatus();
-      });
+        });
+      }
+    }
 
-      // DETAILS + DESTINATION
-      deliveryRef.child('details').once('value', snapshot => {
-        const details = snapshot.val();
-        if (details) {
-          trackerCodeValidated = true;
-          setCustomerChatStatus('Live');
-          setCustomerChatEnabled(true);
-          setChatLauncherVisible(true);
-          startTrackerPresence(deliveryId);
-          document.getElementById('customerName').innerText = details.customerName || 'N/A';
-          document.getElementById('address').innerText = details.address || 'N/A';
-          document.getElementById('items').innerText = details.items || 'N/A';
-          document.getElementById('details').style.display = 'block';
+    function renderTruck(loc) {
+      const newPos = new google.maps.LatLng(loc.lat, loc.lng);
 
-          if (details.address) {
-            geocoder.geocode({ address: details.address }, (results, status) => {
-              if (status === 'OK' && results[0]) {
-                destLatLng = results[0].geometry.location;
-
-                const destIcon = {
-                  path: "M0,-10 L6,-2 L6,6 L-6,6 L-6,-2 Z",
-                  fillColor: "#333333",
-                  fillOpacity: 1,
-                  strokeColor: "#12C3A0",
-                  strokeWeight: 2,
-                  scale: 1.3
-                };
-
-                if (!destMarker) {
-                  destMarker = new google.maps.Marker({
-                    position: destLatLng,
-                    map: map,
-                    title: 'Delivery Destination',
-                    icon: destIcon
-                  });
-                } else {
-                  destMarker.setPosition(destLatLng);
-                  destMarker.setIcon(destIcon);
-                }
-
-                tryIntroZoom();
-              }
-            });
-          }
-        } else {
-          trackerCodeValidated = false;
-          setCustomerChatStatus('Invalid tracker code');
-          setCustomerChatEnabled(false);
-          setReviewPromptVisible(false);
-          setChatLauncherVisible(false);
-          setChatWidgetOpen(false);
-          stopTrackerPresence();
-          document.getElementById('details').style.display = 'none';
-        }
-      });
-
-      // LIVE CUSTOMER-VISIBLE LOCATION
-      deliveryRef.child('customerLocation').on('value', snapshot => {
-        const loc = snapshot.val();
-        latestLoc = loc || null;
-
-        if (!loc) {
-          // No customerLocation yet (or cleared) -> no truck visible
-          refreshEtaText();
-          updateViewForStatus();
-
-          if (truckMarker) {
-            truckMarker.setMap(null);
-            truckMarker = null;
-          }
-          if (truckGlow) {
-            truckGlow.setMap(null);
-            truckGlow = null;
-          }
-          if (truckOverlay) {
-            truckOverlay.setMap(null);
-            truckOverlay = null;
-          }
-          lastTruckPos = null;
-          return;
-        }
-
-        const newPos = new google.maps.LatLng(loc.lat, loc.lng);
-
-        if (!truckMarker) {
-          if (TruckOverlay) {
-            // invisible marker just for InfoWindow anchoring; visual truck is overlay
-            truckMarker = new google.maps.Marker({
-              map: map,
-              position: newPos,
-              title: 'Riteway Truck',
-              opacity: 0,
-              clickable: true
-            });
-
-            truckOverlay = new TruckOverlay(newPos, map);
-          } else {
-            // fallback: use normal marker icon
-            truckMarker = new google.maps.Marker({
-              map: map,
-              position: newPos,
-              title: 'Riteway Truck',
-              icon: {
-                url: TRUCK_ICON_URL,
-                scaledSize: new google.maps.Size(72, 72),
-                anchor: new google.maps.Point(36, 48)
-              }
-            });
-          }
-
-          truckGlow = new google.maps.Circle({
-            strokeOpacity: 0,
-            fillColor: '#12C3A0',
-            fillOpacity: 0.25,
+      if (!truckMarker) {
+        if (TruckOverlay) {
+          // invisible marker just for InfoWindow anchoring; visual truck is overlay
+          truckMarker = new google.maps.Marker({
             map: map,
-            center: newPos,
-            radius: 90
+            position: newPos,
+            title: 'Riteway Truck',
+            opacity: 0,
+            clickable: true
           });
 
-          lastTruckPos = newPos;
+          truckOverlay = new TruckOverlay(newPos, map);
         } else {
-          animateMarkerMove(truckMarker, truckGlow, truckOverlay, lastTruckPos, newPos, 1000);
-          lastTruckPos = newPos;
+          // fallback: use normal marker icon
+          truckMarker = new google.maps.Marker({
+            map: map,
+            position: newPos,
+            title: 'Riteway Truck',
+            icon: {
+              url: TRUCK_ICON_URL,
+              scaledSize: new google.maps.Size(72, 72),
+              anchor: new google.maps.Point(36, 48)
+            }
+          });
         }
 
-        tryIntroZoom();
-        refreshEtaText(loc.ts);
-        updateViewForStatus();
-      });
+        truckGlow = new google.maps.Circle({
+          strokeOpacity: 0,
+          fillColor: '#12C3A0',
+          fillOpacity: 0.25,
+          map: map,
+          center: newPos,
+          radius: 90
+        });
+
+        lastTruckPos = newPos;
+      } else {
+        animateMarkerMove(truckMarker, truckGlow, truckOverlay, lastTruckPos, newPos, 1000);
+        lastTruckPos = newPos;
+      }
+
+      tryIntroZoom();
+      refreshEtaText(loc.ts);
+      updateViewForStatus();
     }
 
     // Intro zoom to show both dest + truck
@@ -1402,6 +784,7 @@
       if (!map || !destLatLng || !lastTruckPos) return;
 
       introPlayed = true;
+      const marker = truckMarker;
 
       const bounds = new google.maps.LatLngBounds();
       bounds.extend(destLatLng);
@@ -1409,16 +792,16 @@
       map.fitBounds(bounds);
 
       setTimeout(() => {
-        if (!map || !lastTruckPos) return;
+        if (!map || !lastTruckPos || marker !== truckMarker) return;
 
         followTruck = true;
         map.panTo(lastTruckPos);
 
         let currentZoom = map.getZoom();
-        const targetZoom = Math.max(currentZoom + 4, 15);
+        const targetZoom = Math.min(17, Math.max(currentZoom + 4, 15));
 
         function stepZoom() {
-          if (!map) return;
+          if (!map || !followTruck || marker !== truckMarker) return;
           currentZoom = map.getZoom();
 
           if (currentZoom >= targetZoom) return;
@@ -1490,6 +873,7 @@
       }
 
       function step(timestamp) {
+        if (marker !== truckMarker) return;
         const progress = Math.min((timestamp - start) / durationMs, 1);
         const lat = fromPos.lat() + (toPos.lat() - fromPos.lat()) * progress;
         const lng = fromPos.lng() + (toPos.lng() - fromPos.lng()) * progress;
@@ -1541,6 +925,9 @@
         });
       }
 
+      document.getElementById('deliveryId').addEventListener('keydown', event => {
+        if (event.key === 'Enter') loadTracking();
+      });
       const id = getDeliveryIdFromURL();
       if (!id) return;
 
@@ -1550,9 +937,9 @@
       loadTracking();
     });
 
-    window.addEventListener('beforeunload', () => {
-      stopTrackerPresence();
-      stopCustomerChatListener();
+    window.addEventListener('pagehide', resetTracking);
+    window.addEventListener('pageshow', event => {
+      if (event.persisted && document.getElementById('deliveryId').value) loadTracking();
     });
   </script>
 

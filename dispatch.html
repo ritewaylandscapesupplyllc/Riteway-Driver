@@ -6,1858 +6,98 @@
   <title>Riteway Dispatch Dashboard</title>
   <meta name="viewport" content="width=device-width, initial-scale=1">
 
-  <!-- Firebase -->
-  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
 
   <!-- Google Maps -->
   <script async defer
   src="https://maps.googleapis.com/maps/api/js?key=AIzaSyA955mtbdY2qg_kvyLxWOV1yWN5NYenHcI&libraries=geometry&loading=async">
 </script>
 
-  <style>
-    :root {
-      --bg: #050608;
-      --bg-elevated: #15191f;
-      --bg-elevated-soft: #1b2129;
-      --accent: #12C3A0;
-      --accent-soft: rgba(18,195,160,0.18);
-      --text: #f5f7fb;
-      --text-muted: #a6afb8;
-      --border-subtle: #252c35;
-      --shadow-soft: 0 18px 40px rgba(0, 0, 0, 0.55);
-      --radius-lg: 18px;
-      --radius-pill: 999px;
-      --danger: #ff7979;
-      --success: #2ecc71;
-      --warning: #f1c40f;
-    }
-
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    body {
-      margin: 0;
-      min-height: 100vh;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      background: radial-gradient(circle at top, #151a20 0, #050608 55%, #020203 100%);
-      color: var(--text);
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      position: relative;
-      overflow-x: hidden;
-    }
-
-    body.drawer-open {
-      overflow: hidden;
-    }
-
-    body::before {
-      content: "";
-      position: fixed;
-      inset: 0;
-      background-image: url("riteway-logo-watermark.png");
-      background-repeat: no-repeat;
-      background-position: center;
-      background-size: min(55vw, 520px);
-      opacity: 0.04;
-      pointer-events: none;
-      z-index: 0;
-    }
-
-    /* HEADER */
-
-    .header-row {
-      position: relative;
-      z-index: 2;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 2px;
-    }
-
-    .header-left {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .brand-lockup {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .brand-logo {
-      width: 140px;
-      height: auto;
-      filter: drop-shadow(0 0 12px rgba(0,0,0,0.7));
-    }
-
-    .brand-text {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-
-    .brand-title {
-      text-transform: uppercase;
-      letter-spacing: 0.16em;
-      font-size: 0.86rem;
-      color: var(--accent);
-    }
-
-    .brand-subtitle {
-      font-size: 0.8rem;
-      color: var(--text-muted);
-    }
-
-    .header-badge {
-      padding: 6px 12px;
-      border-radius: var(--radius-pill);
-      border: 1px solid var(--accent-soft);
-      background: rgba(5, 8, 11, 0.86);
-      font-size: 0.75rem;
-      color: var(--text-muted);
-    }
-
-    /* LAYOUT */
-
-    .app-shell {
-      position: relative;
-      z-index: 1;
-      display: grid;
-      grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.4fr);
-      gap: 14px;
-      align-items: stretch;
-    }
-
-    .left-column {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      min-height: 0;
-    }
-
-    @media (max-width: 960px) {
-      .app-shell {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    /* CARDS */
-
-    .card {
-      background: linear-gradient(135deg, rgba(255,255,255,0.04), rgba(0,0,0,0.78));
-      border-radius: var(--radius-lg);
-      border: 1px solid var(--border-subtle);
-      box-shadow: var(--shadow-soft);
-      backdrop-filter: blur(16px);
-      padding: 14px 14px 12px;
-    }
-
-    .map-card {
-      padding: 10px;
-    }
-
-    .ops-bar {
-      position: sticky;
-      top: 8px;
-      z-index: 6;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      padding: 10px;
-    }
-
-    .section-title-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 6px;
-    }
-
-    .section-title {
-      font-size: 0.9rem;
-      text-transform: uppercase;
-      letter-spacing: 0.12em;
-      color: var(--text-muted);
-    }
-
-    .pill {
-      padding: 4px 10px;
-      border-radius: var(--radius-pill);
-      border: 1px solid var(--border-subtle);
-      font-size: 0.75rem;
-      color: var(--text-muted);
-      background: rgba(5, 8, 11, 0.9);
-      white-space: nowrap;
-    }
-
-    /* FORM */
-
-    .new-load-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 8px;
-      margin-top: 6px;
-    }
-
-    .new-load-grid .full-span {
-      grid-column: 1 / -1;
-    }
-
-    .field-label {
-      font-size: 0.72rem;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--text-muted);
-      margin-bottom: 2px;
-    }
-
-    .field-input {
-      width: 100%;
-      border-radius: 10px;
-      border: 1px solid var(--border-subtle);
-      background: rgba(5, 8, 11, 0.95);
-      padding: 6px 9px;
-      font-size: 0.8rem;
-      color: var(--text);
-      outline: none;
-    }
-
-    .field-input:focus {
-      border-color: var(--accent);
-      box-shadow: 0 0 0 1px var(--accent-soft);
-    }
-
-    .picker-input-shell {
-      position: relative;
-    }
-
-    .picker-input-shell .field-input {
-      padding-right: 46px;
-      cursor: pointer;
-    }
-
-    .picker-input-shell input[type="date"]::-webkit-calendar-picker-indicator {
-      opacity: 0;
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      cursor: pointer;
-    }
-
-    .picker-icon-btn {
-      position: absolute;
-      top: 50%;
-      right: 7px;
-      transform: translateY(-50%);
-      width: 32px;
-      height: 32px;
-      border-radius: 10px;
-      border: 1px solid rgba(18,195,160,0.24);
-      background: rgba(18,195,160,0.1);
-      color: var(--accent);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      padding: 0;
-      box-shadow: none;
-      text-transform: none;
-      letter-spacing: normal;
-      z-index: 1;
-    }
-
-    .picker-icon-btn:hover {
-      background: rgba(18,195,160,0.16);
-    }
-
-    .picker-icon-btn svg,
-    .picker-trigger-icon svg {
-      width: 16px;
-      height: 16px;
-      stroke: currentColor;
-      fill: none;
-      stroke-width: 1.8;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-    }
-
-    .picker-trigger {
-      width: 100%;
-      min-height: 38px;
-      border-radius: 10px;
-      border: 1px solid var(--border-subtle);
-      background: rgba(5, 8, 11, 0.95);
-      color: var(--text);
-      padding: 6px 8px 6px 10px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      font-size: 0.8rem;
-      text-align: left;
-      text-transform: none;
-      letter-spacing: normal;
-      box-shadow: none;
-    }
-
-    .picker-trigger:hover {
-      border-color: rgba(18,195,160,0.34);
-      background: rgba(7, 12, 16, 0.98);
-    }
-
-    .picker-trigger:focus {
-      outline: none;
-      border-color: var(--accent);
-      box-shadow: 0 0 0 1px var(--accent-soft);
-    }
-
-    .picker-trigger-value {
-      color: var(--text-muted);
-      font-weight: 500;
-    }
-
-    .picker-trigger.has-value .picker-trigger-value {
-      color: var(--text);
-    }
-
-    .picker-trigger-icon {
-      flex: 0 0 auto;
-      width: 32px;
-      height: 32px;
-      border-radius: 10px;
-      border: 1px solid rgba(18,195,160,0.24);
-      background: rgba(18,195,160,0.1);
-      color: var(--accent);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .picker-trigger.has-value .picker-trigger-icon {
-      background: rgba(18,195,160,0.16);
-      border-color: rgba(18,195,160,0.34);
-    }
-
-    .new-load-actions {
-      margin-top: 10px;
-      display: flex;
-      justify-content: flex-end;
-      gap: 6px;
-    }
-
-    .btn-primary {
-      border: none;
-      border-radius: var(--radius-pill);
-      padding: 8px 16px;
-      font-size: 0.82rem;
-      font-weight: 600;
-      cursor: pointer;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      background: linear-gradient(135deg, var(--accent), #12e1b5);
-      color: #031210;
-      box-shadow: 0 10px 24px rgba(18, 195, 160, 0.45);
-    }
-
-    .btn-primary:active {
-      transform: translateY(1px);
-      box-shadow: none;
-    }
-
-    .btn-secondary {
-      border-radius: var(--radius-pill);
-      border: 1px solid var(--border-subtle);
-      background: rgba(5,8,11,0.9);
-      color: var(--text-muted);
-      font-size: 0.78rem;
-      padding: 8px 14px;
-      cursor: pointer;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-    }
-
-    .btn-secondary:active {
-      transform: translateY(1px);
-      box-shadow: none;
-    }
-
-    .new-load-hint {
-      margin-top: 4px;
-      font-size: 0.72rem;
-      color: var(--text-muted);
-    }
-
-    .load-schedule {
-      margin-top: 3px;
-      font-size: 0.7rem;
-      color: var(--text-muted);
-    }
-
-    .dispatch-board {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      margin-top: 6px;
-    }
-
-    .dispatch-panel {
-      border-radius: 16px;
-      border: 1px solid rgba(255,255,255,0.06);
-      background: rgba(6, 9, 13, 0.72);
-      padding: 12px;
-    }
-
-    .dispatch-panel-head {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 10px;
-    }
-
-    .dispatch-panel-title {
-      font-size: 0.76rem;
-      text-transform: uppercase;
-      letter-spacing: 0.12em;
-      color: var(--text);
-    }
-
-    .dispatch-panel-subtitle {
-      margin-top: 3px;
-      font-size: 0.72rem;
-      color: var(--text-muted);
-    }
-
-    .dispatch-empty-state {
-      width: 100%;
-      border-radius: 14px;
-      border: 1px dashed rgba(255,255,255,0.1);
-      background: rgba(255,255,255,0.02);
-      color: var(--text-muted);
-      text-align: center;
-      padding: 16px 12px;
-      font-size: 0.78rem;
-    }
-
-    .live-loads-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-      gap: 10px;
-    }
-
-    .live-load-card,
-    .schedule-load-card {
-      border-radius: 16px;
-      border: 1px solid rgba(255,255,255,0.07);
-      background: linear-gradient(160deg, rgba(255,255,255,0.04), rgba(4,7,11,0.92));
-      padding: 12px;
-      cursor: pointer;
-      transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease;
-    }
-
-    .live-load-card:hover,
-    .schedule-load-card:hover {
-      transform: translateY(-1px);
-      border-color: rgba(18,195,160,0.34);
-      background: linear-gradient(160deg, rgba(18,195,160,0.08), rgba(4,7,11,0.95));
-    }
-
-    .dispatch-card-selected {
-      border-color: rgba(18,195,160,0.55) !important;
-      background: linear-gradient(160deg, rgba(18,195,160,0.12), rgba(4,7,11,0.96)) !important;
-      box-shadow: inset 0 0 0 1px rgba(18,195,160,0.22);
-    }
-
-    .live-load-top,
-    .schedule-load-top {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    .live-load-id {
-      font-family: "JetBrains Mono", SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-      font-size: 0.73rem;
-      letter-spacing: 0.06em;
-      color: var(--accent);
-    }
-
-    .dispatch-card-name {
-      margin-top: 4px;
-      font-size: 0.88rem;
-      font-weight: 600;
-      color: var(--text);
-    }
-
-    .dispatch-card-address {
-      margin-top: 7px;
-      font-size: 0.74rem;
-      color: var(--text-muted);
-      line-height: 1.45;
-    }
-
-    .live-load-eta {
-      margin-top: 10px;
-      font-size: 1.1rem;
-      font-weight: 700;
-      color: var(--accent);
-      letter-spacing: 0.01em;
-    }
-
-    .live-load-eta-caption {
-      margin-top: 3px;
-      font-size: 0.64rem;
-      text-transform: uppercase;
-      letter-spacing: 0.13em;
-      color: var(--text-muted);
-    }
-
-    .dispatch-meta-grid {
-      margin-top: 10px;
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 8px;
-    }
-
-    .dispatch-meta-item {
-      min-width: 0;
-      border-radius: 12px;
-      border: 1px solid rgba(255,255,255,0.05);
-      background: rgba(255,255,255,0.03);
-      padding: 8px 9px;
-    }
-
-    .dispatch-meta-label {
-      display: block;
-      margin-bottom: 3px;
-      font-size: 0.62rem;
-      text-transform: uppercase;
-      letter-spacing: 0.1em;
-      color: var(--text-muted);
-    }
-
-    .dispatch-meta-value {
-      display: block;
-      font-size: 0.74rem;
-      color: var(--text);
-      line-height: 1.35;
-      word-break: break-word;
-    }
-
-    .dispatch-driver-row {
-      margin-top: 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-    }
-
-    .dispatch-card-actions {
-      margin-top: 10px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-
-    .dispatch-mini-btn {
-      border-radius: 999px;
-      border: 1px solid var(--border-subtle);
-      background: rgba(5,8,11,0.92);
-      color: var(--text);
-      font-size: 0.68rem;
-      padding: 6px 10px;
-      cursor: pointer;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      box-shadow: none;
-    }
-
-    .dispatch-mini-btn-primary {
-      border-color: rgba(18,195,160,0.42);
-      background: rgba(18,195,160,0.14);
-      color: var(--accent);
-    }
-
-    .dispatch-mini-btn-danger {
-      border-color: rgba(255,121,121,0.4);
-      color: var(--danger);
-    }
-
-    .schedule-board {
-      display: flex;
-      gap: 10px;
-      overflow-x: auto;
-      padding-bottom: 2px;
-      scroll-snap-type: x proximity;
-    }
-
-    .schedule-board::-webkit-scrollbar {
-      height: 8px;
-    }
-
-    .schedule-board::-webkit-scrollbar-thumb {
-      background: rgba(255,255,255,0.12);
-      border-radius: 999px;
-    }
-
-    .schedule-day-column {
-      flex: 0 0 240px;
-      min-width: 240px;
-      border-radius: 16px;
-      border: 1px solid rgba(255,255,255,0.08);
-      background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(4,7,11,0.92));
-      padding: 12px;
-      scroll-snap-align: start;
-    }
-
-    .schedule-day-column.is-today {
-      border-color: rgba(18,195,160,0.42);
-      box-shadow: inset 0 0 0 1px rgba(18,195,160,0.18);
-    }
-
-    .schedule-day-head {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 10px;
-    }
-
-    .schedule-day-title {
-      font-size: 0.86rem;
-      font-weight: 600;
-      color: var(--text);
-    }
-
-    .schedule-day-subtitle {
-      margin-top: 3px;
-      font-size: 0.7rem;
-      color: var(--text-muted);
-    }
-
-    .schedule-day-count {
-      padding: 4px 8px;
-      border-radius: 999px;
-      border: 1px solid rgba(255,255,255,0.08);
-      background: rgba(5,8,11,0.88);
-      color: var(--text-muted);
-      font-size: 0.68rem;
-      white-space: nowrap;
-    }
-
-    .schedule-day-list {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .schedule-load-time {
-      display: inline-flex;
-      align-items: center;
-      border-radius: 999px;
-      border: 1px solid rgba(18,195,160,0.28);
-      background: rgba(18,195,160,0.12);
-      color: var(--accent);
-      font-size: 0.68rem;
-      font-weight: 600;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      padding: 4px 8px;
-    }
-
-    .schedule-load-items {
-      margin-top: 8px;
-      font-size: 0.74rem;
-      color: var(--text);
-      line-height: 1.45;
-    }
-
-    /* STATS */
-
-    .stats-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 6px;
-      margin-top: 6px;
-    }
-
-    .stat-pill {
-      flex: 1 1 110px;
-      padding: 8px 10px;
-      border-radius: 12px;
-      border: 1px solid rgba(255,255,255,0.06);
-      background: rgba(5, 8, 11, 0.9);
-      font-size: 0.78rem;
-    }
-
-    .stat-label {
-      color: var(--text-muted);
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      font-size: 0.65rem;
-      margin-bottom: 2px;
-    }
-
-    .stat-value {
-      font-weight: 600;
-      color: var(--accent);
-    }
-
-    .stat-sub {
-      font-size: 0.7rem;
-      color: var(--text-muted);
-      margin-top: 2px;
-    }
-
-    /* TABLE */
-
-    .deliveries-table-wrapper {
-      margin-top: 6px;
-      max-height: 480px;
-      overflow-y: auto;
-      border-radius: 12px;
-      border: 1px solid rgba(255,255,255,0.06);
-      background: rgba(6, 9, 13, 0.95);
-    }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.78rem;
-    }
-
-    thead {
-      position: sticky;
-      top: 0;
-      background: rgba(4, 7, 11, 0.98);
-      z-index: 2;
-    }
-
-    th, td {
-      padding: 6px 8px;
-      text-align: left;
-      border-bottom: 1px solid rgba(255,255,255,0.04);
-    }
-
-    th {
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.09em;
-      font-size: 0.7rem;
-      color: var(--text-muted);
-    }
-
-    tr:nth-child(even) td {
-      background: rgba(255,255,255,0.01);
-    }
-
-    tr:hover td {
-      background: rgba(18,195,160,0.12);
-    }
-
-    .status-pill {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      border-radius: 999px;
-      padding: 2px 8px;
-      font-size: 0.68rem;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-    }
-
-    .status-loading {
-      background: rgba(241,196,15,0.13);
-      color: #f1c40f;
-      border: 1px solid rgba(241,196,15,0.4);
-    }
-
-    .status-en_route {
-      background: rgba(18,195,160,0.14);
-      color: var(--accent);
-      border: 1px solid rgba(18,195,160,0.5);
-    }
-
-    .status-complete {
-      background: rgba(46,204,113,0.16);
-      color: var(--success);
-      border: 1px solid rgba(46,204,113,0.5);
-    }
-
-    .status-unknown {
-      background: rgba(149,165,166,0.16);
-      color: var(--text-muted);
-      border: 1px solid rgba(149,165,166,0.4);
-    }
-
-    .driver-input {
-      width: 100%;
-      border-radius: 999px;
-      border: 1px solid rgba(255,255,255,0.08);
-      background: rgba(4,7,11,0.96);
-      color: var(--text);
-      font-size: 0.76rem;
-      padding: 3px 7px;
-      outline: none;
-    }
-
-    .driver-input:focus {
-      border-color: var(--accent);
-      box-shadow: 0 0 0 1px var(--accent-soft);
-    }
-
-    .eta-cell {
-      white-space: nowrap;
-      font-size: 0.74rem;
-    }
-
-    .delivery-id {
-      font-family: "JetBrains Mono", SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-      font-size: 0.75rem;
-      color: var(--accent);
-    }
-
-    .action-btn {
-      border-radius: 999px;
-      border: 1px solid transparent;
-      font-size: 0.68rem;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      padding: 3px 8px;
-      cursor: pointer;
-      background: rgba(5,8,11,0.9);
-      margin-right: 4px;
-    }
-
-    .action-btn-edit {
-      border-color: rgba(18,195,160,0.5);
-      color: var(--accent);
-      background: rgba(18,195,160,0.12);
-    }
-
-    .action-btn-delete {
-      border-color: rgba(255,121,121,0.6);
-      color: var(--danger);
-      background: rgba(255,121,121,0.12);
-    }
-
-    /* MAP */
-
-    #map {
-      width: 100%;
-      height: 520px;
-      border-radius: 14px;
-      border: 1px solid var(--border-subtle);
-    }
-
-    .map-legend {
-      margin-top: 8px;
-      font-size: 0.72rem;
-      color: var(--text-muted);
-      display: flex;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-
-    .legend-item {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-    }
-
-    .legend-dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 999px;
-      background: var(--accent);
-      box-shadow: 0 0 6px rgba(18,195,160,0.7);
-    }
-
-    .legend-dest {
-      width: 10px;
-      height: 10px;
-      border-radius: 2px;
-      border: 2px solid var(--accent);
-      background: #333;
-    }
-
-    /* FILTERS */
-
-    .filter-row {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 6px;
-      flex-wrap: wrap;
-      margin-top: 6px;
-    }
-
-    .ops-bar-controls {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) auto auto auto;
-      gap: 8px;
-      align-items: center;
-    }
-
-    .search-input {
-      width: 100%;
-      border-radius: 999px;
-      border: 1px solid var(--border-subtle);
-      background: rgba(4,7,11,0.96);
-      color: var(--text);
-      padding: 7px 11px;
-      font-size: 0.8rem;
-      outline: none;
-    }
-
-    .search-input:focus {
-      border-color: var(--accent);
-      box-shadow: 0 0 0 1px var(--accent-soft);
-    }
-
-    @media (max-width: 860px) {
-      .ops-bar-controls {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    .table-row-clickable {
-      cursor: pointer;
-    }
-
-    .table-row-clickable td:first-child {
-      border-left: 3px solid rgba(149,165,166,0.8);
-      padding-left: 10px;
-    }
-
-    .table-row-clickable[data-status="loading"] td:first-child {
-      border-left-color: rgba(241,196,15,0.95);
-    }
-
-    .table-row-clickable[data-status="en_route"] td:first-child {
-      border-left-color: rgba(18,195,160,0.95);
-    }
-
-    .table-row-clickable[data-status="pending"] td:first-child {
-      border-left-color: rgba(149,165,166,0.9);
-    }
-
-    .table-row-clickable[data-status="complete"] td:first-child,
-    .table-row-clickable[data-status="completed"] td:first-child,
-    .table-row-clickable[data-status="delivered"] td:first-child {
-      border-left-color: rgba(46,204,113,0.95);
-    }
-
-    .table-row-selected td {
-      background: rgba(18,195,160,0.17) !important;
-      box-shadow: inset 0 0 0 1px rgba(18,195,160,0.38);
-    }
-
-    .driver-pill-btn {
-      border-radius: var(--radius-pill);
-      border: 1px solid rgba(255,255,255,0.08);
-      background: rgba(4,7,11,0.96);
-      color: var(--text);
-      font-size: 0.74rem;
-      padding: 4px 9px;
-      cursor: pointer;
-      max-width: 170px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .driver-popover-wrap {
-      position: relative;
-      display: inline-block;
-    }
-
-    .driver-popover {
-      position: absolute;
-      right: 0;
-      top: calc(100% + 6px);
-      min-width: 240px;
-      max-height: 210px;
-      overflow-y: auto;
-      background: rgba(6, 9, 13, 0.99);
-      border: 1px solid var(--border-subtle);
-      border-radius: 12px;
-      box-shadow: var(--shadow-soft);
-      z-index: 7;
-      padding: 6px;
-      display: none;
-    }
-
-    .driver-popover.open {
-      display: block;
-    }
-
-    .driver-popover-option {
-      width: 100%;
-      border-radius: 8px;
-      border: 1px solid transparent;
-      background: transparent;
-      color: var(--text);
-      text-align: left;
-      padding: 6px 8px;
-      cursor: pointer;
-      font-size: 0.76rem;
-    }
-
-    .driver-popover-option:hover {
-      background: rgba(18,195,160,0.14);
-      border-color: rgba(18,195,160,0.4);
-    }
-
-    .accordion-toggle {
-      border: 1px solid var(--border-subtle);
-      background: rgba(5, 8, 11, 0.88);
-      color: var(--text);
-      border-radius: 999px;
-      padding: 5px 12px;
-      cursor: pointer;
-      font-size: 0.74rem;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-    }
-
-    .accordion-content {
-      max-height: 0;
-      overflow: hidden;
-      transition: max-height 0.22s ease;
-    }
-
-    .accordion-content.open {
-      max-height: 520px;
-    }
-
-    .drawer-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(0,0,0,0.46);
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.22s ease;
-      z-index: 15;
-    }
-
-    .drawer-backdrop.open {
-      opacity: 1;
-      pointer-events: auto;
-    }
-
-    .load-drawer {
-      position: fixed;
-      top: 0;
-      right: 0;
-      width: min(520px, 96vw);
-      height: 100vh;
-      transform: translateX(104%);
-      transition: transform 0.24s ease;
-      z-index: 16;
-      border-left: 1px solid var(--border-subtle);
-      border-radius: 0;
-      padding: 12px 12px calc(18px + env(safe-area-inset-bottom, 0px));
-      overflow-y: auto;
-    }
-
-    .load-drawer.open {
-      transform: translateX(0);
-    }
-
-    .drawer-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 8px;
-      position: sticky;
-      top: 0;
-      background: linear-gradient(135deg, rgba(255,255,255,0.04), rgba(0,0,0,0.78));
-      padding-bottom: 6px;
-      z-index: 2;
-    }
-
-    .picker-sheet-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(0,0,0,0.52);
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.22s ease;
-      z-index: 17;
-    }
-
-    .picker-sheet-backdrop.open {
-      opacity: 1;
-      pointer-events: auto;
-    }
-
-    .time-picker-sheet {
-      position: fixed;
-      left: 50%;
-      bottom: 0;
-      width: min(560px, calc(100vw - 16px));
-      transform: translate(-50%, 105%);
-      transition: transform 0.24s ease;
-      z-index: 18;
-      border: 1px solid var(--border-subtle);
-      border-radius: 20px 20px 0 0;
-      background: linear-gradient(180deg, rgba(17, 25, 31, 0.98), rgba(5, 8, 11, 0.99));
-      box-shadow: 0 -18px 36px rgba(0,0,0,0.48);
-      padding: 14px 14px calc(16px + env(safe-area-inset-bottom, 0px));
-    }
-
-    .time-picker-sheet.open {
-      transform: translate(-50%, 0);
-    }
-
-    .time-picker-top {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 12px;
-    }
-
-    .time-picker-preview {
-      margin-top: 4px;
-      font-size: 1.22rem;
-      font-weight: 600;
-      color: var(--accent);
-      letter-spacing: 0.01em;
-    }
-
-    .time-picker-actions {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-      justify-content: flex-end;
-    }
-
-    .time-picker-btn {
-      min-width: 84px;
-      box-shadow: none;
-    }
-
-    .time-picker-grid {
-      margin-top: 14px;
-      display: grid;
-      grid-template-columns: 1fr 1fr 0.8fr;
-      gap: 10px;
-    }
-
-    .time-wheel-card {
-      min-width: 0;
-    }
-
-    .time-wheel-label {
-      margin-bottom: 6px;
-      font-size: 0.7rem;
-      text-transform: uppercase;
-      letter-spacing: 0.1em;
-      color: var(--text-muted);
-      text-align: center;
-    }
-
-    .time-wheel-column {
-      position: relative;
-      height: 220px;
-      border-radius: 16px;
-      border: 1px solid rgba(255,255,255,0.08);
-      background:
-        linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.01)),
-        rgba(6, 9, 13, 0.96);
-      overflow: hidden;
-    }
-
-    .time-wheel-column::before,
-    .time-wheel-column::after {
-      content: "";
-      position: absolute;
-      left: 8px;
-      right: 8px;
-      pointer-events: none;
-      z-index: 2;
-    }
-
-    .time-wheel-column::before {
-      top: 0;
-      height: calc(50% - 22px);
-      background: linear-gradient(180deg, rgba(6, 9, 13, 0.96), rgba(6, 9, 13, 0));
-    }
-
-    .time-wheel-column::after {
-      top: calc(50% - 22px);
-      height: 44px;
-      border-radius: 12px;
-      border: 1px solid rgba(18,195,160,0.34);
-      background: rgba(18,195,160,0.08);
-      box-shadow: 0 0 0 1px rgba(18,195,160,0.08) inset;
-    }
-
-    .time-wheel-fade {
-      position: absolute;
-      left: 8px;
-      right: 8px;
-      bottom: 0;
-      height: calc(50% - 22px);
-      background: linear-gradient(0deg, rgba(6, 9, 13, 0.96), rgba(6, 9, 13, 0));
-      pointer-events: none;
-      z-index: 2;
-    }
-
-    .time-wheel-scroll {
-      height: 100%;
-      overflow-y: auto;
-      padding: 88px 0;
-      scroll-snap-type: y mandatory;
-      overscroll-behavior: contain;
-      scrollbar-width: none;
-      -ms-overflow-style: none;
-      position: relative;
-      z-index: 1;
-    }
-
-    .time-wheel-scroll::-webkit-scrollbar {
-      display: none;
-    }
-
-    .time-wheel-option {
-      width: 100%;
-      height: 44px;
-      border: none;
-      background: transparent;
-      color: var(--text-muted);
-      font-size: 1.02rem;
-      font-weight: 500;
-      scroll-snap-align: start;
-      text-align: center;
-      padding: 0;
-      box-shadow: none;
-      text-transform: none;
-      letter-spacing: normal;
-    }
-
-    .time-wheel-option.active {
-      color: var(--text);
-      font-weight: 700;
-    }
-
-    .filter-select {
-      padding: 5px 9px;
-      border-radius: 999px;
-      border: 1px solid var(--border-subtle);
-      background: rgba(4,7,11,0.96);
-      color: var(--text-muted);
-      font-size: 0.78rem;
-      outline: none;
-    }
-
-    /* HAMBURGER / SIDE MENU */
-
-    .hamburger-btn {
-      width: 38px;
-      height: 34px;
-      border-radius: 999px;
-      border: 1px solid rgba(255,255,255,0.12);
-      background: rgba(5,8,11,0.92);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      margin-right: 8px;
-    }
-
-    .hamburger-inner {
-      width: 18px;
-      height: 14px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-    }
-
-    .hamburger-line {
-      height: 2px;
-      border-radius: 999px;
-      background: var(--text);
-    }
-
-    .side-menu-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(0,0,0,0.35);
-      z-index: 9;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.22s ease;
-    }
-
-    .side-menu-backdrop.open {
-      opacity: 1;
-      pointer-events: auto;
-    }
-
-    .side-menu {
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 260px;
-      max-width: 80vw;
-      height: 100%;
-      background: rgba(5,8,11,0.98);
-      border-right: 1px solid var(--border-subtle);
-      box-shadow: 12px 0 30px rgba(0,0,0,0.7);
-      z-index: 10;
-      transform: translateX(-100%);
-      transition: transform 0.24s ease;
-      display: flex;
-      flex-direction: column;
-      padding: 14px 14px 16px;
-    }
-
-    .side-menu.open {
-      transform: translateX(0);
-    }
-
-    .side-menu-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 14px;
-    }
-
-    .side-menu-logo {
-      width: 130px;
-      height: auto;
-      filter: drop-shadow(0 0 10px rgba(0,0,0,0.8));
-    }
-
-    .side-menu-close {
-      background: transparent;
-      border: 1px solid var(--border-subtle);
-      border-radius: 999px;
-      color: var(--text-muted);
-      width: 26px;
-      height: 26px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      font-size: 1rem;
-    }
-
-    .side-menu-title {
-      font-size: 0.78rem;
-      text-transform: uppercase;
-      letter-spacing: 0.12em;
-      color: var(--text-muted);
-      margin-bottom: 10px;
-    }
-
-    .side-menu-item {
-      width: 100%;
-      text-align: left;
-      border-radius: 999px;
-      padding: 9px 12px;
-      margin-bottom: 8px;
-      border: 1px solid rgba(255,255,255,0.08);
-      background: rgba(10,14,18,0.96);
-      color: var(--text);
-      font-size: 0.84rem;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-
-    .side-menu-item span.label {
-      text-transform: uppercase;
-      letter-spacing: 0.09em;
-      font-size: 0.75rem;
-    }
-
-    .side-menu-item span.chevron {
-      font-size: 0.9rem;
-      color: var(--accent);
-    }
-
-    .side-menu-footer {
-      margin-top: auto;
-      font-size: 0.72rem;
-      color: var(--text-muted);
-      opacity: 0.7;
-    }
-
-    .chat-card {
-      min-height: 260px;
-    }
-
-    .chat-header-meta {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
-      justify-content: flex-end;
-    }
-
-    .chat-status {
-      font-size: 0.68rem;
-      color: var(--text-muted);
-    }
-
-    .chat-messages {
-      max-height: 230px;
-      overflow-y: auto;
-      border-radius: 12px;
-      border: 1px solid rgba(255,255,255,0.06);
-      background: rgba(6, 9, 13, 0.95);
-      padding: 8px;
-      display: flex;
-      flex-direction: column;
-      gap: 7px;
-      margin-top: 6px;
-    }
-
-    .chat-empty {
-      text-align: center;
-      color: var(--text-muted);
-      font-size: 0.8rem;
-      padding: 12px 8px;
-    }
-
-    .chat-message {
-      max-width: 86%;
-      border-radius: 10px;
-      padding: 7px 8px;
-      font-size: 0.78rem;
-      line-height: 1.3;
-      border: 1px solid transparent;
-      word-break: break-word;
-    }
-
-    .chat-message.customer {
-      align-self: flex-start;
-      background: rgba(255,255,255,0.06);
-      border-color: rgba(255,255,255,0.12);
-    }
-
-    .chat-message.dispatch {
-      align-self: flex-end;
-      background: rgba(18,195,160,0.16);
-      border-color: rgba(18,195,160,0.42);
-    }
-
-    .chat-meta {
-      margin-top: 3px;
-      font-size: 0.66rem;
-      color: var(--text-muted);
-    }
-
-    .chat-compose {
-      margin-top: 8px;
-      display: grid;
-      grid-template-columns: 1fr auto;
-      gap: 8px;
-    }
-
-    .chat-input {
-      width: 100%;
-      border-radius: 999px;
-      border: 1px solid var(--border-subtle);
-      background: rgba(4,7,11,0.96);
-      color: var(--text);
-      padding: 8px 11px;
-      font-size: 0.8rem;
-      outline: none;
-    }
-
-    .chat-input:focus {
-      border-color: var(--accent);
-      box-shadow: 0 0 0 1px var(--accent-soft);
-    }
-
-    .chat-send-btn {
-      border-radius: var(--radius-pill);
-      border: none;
-      background: linear-gradient(135deg, var(--accent), #12e1b5);
-      color: #031210;
-      font-size: 0.74rem;
-      padding: 8px 12px;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      cursor: pointer;
-      font-weight: 600;
-    }
-
-    .chat-input:disabled,
-    .chat-send-btn:disabled {
-      opacity: 0.55;
-      cursor: not-allowed;
-    }
-
-    .chat-inbox-view,
-    .chat-detail-view {
-      display: block;
-    }
-
-    .chat-hidden {
-      display: none !important;
-    }
-
-    .chat-thread-list {
-      margin-top: 6px;
-      max-height: 320px;
-      overflow-y: auto;
-      border-radius: 12px;
-      border: 1px solid rgba(255,255,255,0.06);
-      background: rgba(6, 9, 13, 0.95);
-      padding: 6px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .chat-thread-item {
-      border: 1px solid rgba(255,255,255,0.08);
-      border-radius: 10px;
-      background: rgba(255,255,255,0.01);
-      padding: 8px 9px;
-      cursor: pointer;
-    }
-
-    .chat-thread-item:hover {
-      border-color: rgba(18,195,160,0.45);
-      background: rgba(18,195,160,0.08);
-    }
-
-    .chat-thread-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 3px;
-    }
-
-    .chat-thread-name {
-      font-size: 0.79rem;
-      font-weight: 600;
-      color: var(--text);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .chat-thread-time {
-      font-size: 0.68rem;
-      color: var(--text-muted);
-      white-space: nowrap;
-    }
-
-    .chat-thread-preview {
-      font-size: 0.72rem;
-      color: var(--text-muted);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .chat-thread-meta {
-      margin-top: 4px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    .chat-thread-delivery {
-      font-size: 0.67rem;
-      color: var(--text-muted);
-    }
-
-    .chat-unread-dot {
-      width: 9px;
-      height: 9px;
-      border-radius: 999px;
-      background: #12C3A0;
-      box-shadow: 0 0 8px rgba(18,195,160,0.9);
-      flex: 0 0 auto;
-    }
-
-    .chat-back-btn {
-      border-radius: 999px;
-      border: 1px solid var(--border-subtle);
-      background: rgba(5, 8, 11, 0.9);
-      color: var(--text);
-      width: 30px;
-      height: 30px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      padding: 0;
-      font-size: 0.95rem;
-      box-shadow: none;
-    }
-
-    .chat-detail-title {
-      font-size: 0.8rem;
-      font-weight: 600;
-      color: var(--text);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      max-width: 190px;
-    }
-
-    @media (max-width: 720px) {
-      body {
-        padding: 12px;
-      }
-
-      .header-row {
-        align-items: flex-start;
-        flex-direction: column;
-      }
-
-      .header-badge {
-        align-self: stretch;
-        text-align: center;
-      }
-
-      .load-drawer {
-        width: 100vw;
-        max-width: 100vw;
-        padding: 12px 12px calc(18px + env(safe-area-inset-bottom, 0px));
-      }
-
-      .drawer-header {
-        align-items: flex-start;
-        flex-direction: column;
-      }
-
-      .drawer-header > div:last-child {
-        width: 100%;
-        justify-content: space-between;
-      }
-
-      .new-load-grid {
-        grid-template-columns: 1fr;
-      }
-
-      .new-load-grid .full-span {
-        grid-column: auto;
-      }
-
-      .load-drawer .field-input,
-      .load-drawer .filter-select,
-      .load-drawer .picker-trigger {
-        min-height: 46px;
-        font-size: 16px;
-      }
-
-      .picker-icon-btn {
-        width: 36px;
-        height: 36px;
-      }
-
-      .new-load-actions {
-        position: sticky;
-        bottom: calc(-12px - env(safe-area-inset-bottom, 0px));
-        margin-top: 14px;
-        padding: 10px 0 calc(12px + env(safe-area-inset-bottom, 0px));
-        background: linear-gradient(180deg, rgba(5, 8, 11, 0), rgba(5, 8, 11, 0.98) 18%);
-        flex-direction: column-reverse;
-      }
-
-      .new-load-actions .btn-primary,
-      .new-load-actions .btn-secondary,
-      .ops-bar-controls .btn-primary {
-        width: 100%;
-        min-height: 46px;
-        font-size: 0.88rem;
-      }
-
-      .dispatch-panel-head {
-        flex-direction: column;
-      }
-
-      .live-loads-grid {
-        grid-template-columns: 1fr;
-      }
-
-      .dispatch-meta-grid {
-        grid-template-columns: 1fr;
-      }
-
-      .schedule-day-column {
-        min-width: min(82vw, 250px);
-      }
-
-      .time-picker-sheet {
-        width: calc(100vw - 10px);
-        padding-left: 10px;
-        padding-right: 10px;
-      }
-
-      .time-picker-top {
-        flex-direction: column;
-      }
-
-      .time-picker-actions {
-        width: 100%;
-        justify-content: space-between;
-      }
-
-      .time-picker-actions .time-picker-btn {
-        flex: 1 1 0;
-      }
-
-      .time-picker-grid {
-        gap: 8px;
-      }
-    }
-  </style>
+  <meta name="theme-color" content="#0a1119">
+  <link rel="stylesheet" href="dispatch.css">
+  <link rel="stylesheet" href="staff.css">
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+  <script src="dispatch-menu.js"></script>
+  <script src="staff.js"></script>
 </head>
-<body>
+<body class="dispatch-page">
 
-  <!-- Side Menu + Backdrop -->
-  <div id="sideMenuBackdrop" class="side-menu-backdrop" onclick="closeMenu()"></div>
-  <div id="sideMenu" class="side-menu">
-    <div class="side-menu-header">
-      <img src="riteway-logo.png" alt="Riteway Logo" class="side-menu-logo">
-      <button class="side-menu-close" onclick="closeMenu()">✕</button>
-    </div>
-    <div class="side-menu-title">Dispatch Menu</div>
+  <dialog id="sideMenu" class="side-menu" aria-labelledby="menuHeading"></dialog>
 
-    <button class="side-menu-item" onclick="goToPage('dispatch.html')">
-      <span class="label">Dashboard Home</span>
-      <span class="chevron">›</span>
-    </button>
-
-    <button class="side-menu-item" onclick="goToPage('invite-driver.html')">
-      <span class="label">Invite New Driver</span>
-      <span class="chevron">›</span>
-    </button>
-
-    <button class="side-menu-item" onclick="goToPage('drivers.html')">
-      <span class="label">View All Drivers</span>
-      <span class="chevron">›</span>
-    </button>
-
-    <!-- NEW: Scale Ticket Viewer -->
-    <button class="side-menu-item" onclick="goToPage('scale-tickets.html')">
-      <span class="label">Scale Ticket Viewer</span>
-      <span class="chevron">›</span>
-    </button>
-
-    <button class="side-menu-item" onclick="goToPage('ocr-review.html')">
-      <span class="label">OCR Review</span>
-      <span class="chevron">›</span>
-    </button>
-
-    <div class="side-menu-footer">
-      Riteway Dispatch · Ops Console
-    </div>
-  </div>
-
-  <!-- Header -->
   <div class="header-row">
     <div class="header-left">
-      <button class="hamburger-btn" onclick="toggleMenu()">
-        <div class="hamburger-inner">
-          <div class="hamburger-line"></div>
-          <div class="hamburger-line"></div>
-          <div class="hamburger-line"></div>
-        </div>
-      </button>
+      <button class="hamburger-btn" aria-label="Dispatch menu" aria-controls="sideMenu" aria-expanded="false" aria-haspopup="dialog" type="button">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/></svg>
+          <span>Menu</span>
+        </button>
 
       <div class="brand-lockup">
         <img src="riteway-logo.png" alt="Riteway Logo" class="brand-logo">
         <div class="brand-text">
-          <div class="brand-title">Riteway Dispatch</div>
-          <div class="brand-subtitle">Live loads · trucks · ETAs</div>
+          <h1 class="brand-title">Riteway Dispatch</h1>
+          <div class="brand-subtitle">Delivery dashboard</div>
         </div>
       </div>
-    </div>
-
-    <div class="header-badge">
-      Ops Console · Firebase + Maps
     </div>
   </div>
 
   <!-- Main layout -->
   <div class="app-shell">
-    <!-- LEFT COLUMN -->
-    <div class="left-column">
-      <div class="card ops-bar">
-        <div class="section-title-row">
-          <div class="section-title">Ops Bar</div>
-          <div class="pill" id="last-updated">Updated: --</div>
-        </div>
+    <div class="card ops-bar">
+      <div class="section-title-row">
+        <h2 class="section-title">Load overview</h2>
+        <div class="pill" id="last-updated">Updated: --</div>
+      </div>
 
-        <div class="stats-row">
-          <div class="stat-pill">
-            <div class="stat-label">Active Loads</div>
-            <div class="stat-value" id="stat-active">0</div>
-            <div class="stat-sub">status not complete</div>
-          </div>
-          <div class="stat-pill">
-            <div class="stat-label">Completed (Today)</div>
-            <div class="stat-value" id="stat-complete">0</div>
-            <div class="stat-sub">status complete</div>
-          </div>
-          <div class="stat-pill">
-            <div class="stat-label">Total Yardage</div>
-            <div class="stat-value" id="stat-yards">0 yd</div>
-            <div class="stat-sub">from details.yards</div>
-          </div>
-          <div class="stat-pill">
-            <div class="stat-label">Est. Profit</div>
-            <div class="stat-value" id="stat-profit">$0</div>
-            <div class="stat-sub">from details.profit</div>
-          </div>
+      <div class="stats-row">
+        <div class="stat-pill">
+          <div class="stat-label">Active loads</div>
+          <div class="stat-value" id="stat-active">0</div>
         </div>
-
-        <div class="ops-bar-controls">
-          <input id="searchFilter" class="search-input" placeholder="Search ID, customer, address, items..." oninput="applyFilter()">
-          <select id="statusFilter" class="filter-select" onchange="applyFilter()">
-            <option value="active" selected>Status: Active</option>
-            <option value="all">All Active (not complete)</option>
-            <option value="pending">Pending</option>
-            <option value="loading">Loading</option>
-            <option value="en_route">En Route</option>
-          </select>
-          <select id="driverFilter" class="filter-select" onchange="applyFilter()">
-            <option value="all">Driver: All</option>
-          </select>
-          <button class="btn-primary" onclick="openNewLoadDrawer()">+ New Load</button>
+        <div class="stat-pill">
+          <div class="stat-label">Completed</div>
+          <div class="stat-value" id="stat-complete">0</div>
+        </div>
+        <div class="stat-pill">
+          <div class="stat-label">Total yardage</div>
+          <div class="stat-value" id="stat-yards">0 yd</div>
+        </div>
+        <div class="stat-pill">
+          <div class="stat-label">Est. profit</div>
+          <div class="stat-value" id="stat-profit">$0</div>
         </div>
       </div>
 
+      <div class="ops-bar-controls">
+        <input id="searchFilter" aria-label="Search deliveries" class="search-input" placeholder="Search ID, customer, address, items..." oninput="applyFilter()">
+        <select id="statusFilter" aria-label="Load status" class="filter-select" onchange="applyFilter()">
+          <option value="active" selected>Status: Active</option>
+          <option value="all">All Active (not complete)</option>
+          <option value="pending">Pending</option>
+          <option value="loading">Loading</option>
+          <option value="en_route">En Route</option>
+        </select>
+        <select id="driverFilter" aria-label="Driver" class="filter-select" onchange="applyFilter()">
+          <option value="all">Driver: All</option>
+        </select>
+        <button class="btn-primary" onclick="openNewLoadDrawer()">+ New Load</button>
+      </div>
+    </div>
+
+    <div class="left-column">
       <!-- Active Deliveries Card -->
       <div class="card">
         <div class="section-title-row">
-          <div class="section-title">Dispatch Board</div>
-          <div class="pill">Calendar queue + live tracking</div>
+          <h2 class="section-title">Dispatch board</h2>
         </div>
 
         <div class="dispatch-board">
           <div class="dispatch-panel">
             <div class="dispatch-panel-head">
               <div>
-                <div class="dispatch-panel-title">Live Loads</div>
-                <div class="dispatch-panel-subtitle">Tap any card to jump straight to the truck on the dispatcher map.</div>
+                <h3 class="dispatch-panel-title">Live loads</h3>
+                <div class="dispatch-panel-subtitle">Select a load to locate the truck on the map.</div>
               </div>
               <div class="pill" id="liveLoadsCount">0 Live</div>
             </div>
@@ -1869,8 +109,8 @@
           <div class="dispatch-panel">
             <div class="dispatch-panel-head">
               <div>
-                <div class="dispatch-panel-title">Load Calendar</div>
-                <div class="dispatch-panel-subtitle">Loads that have not started yet, grouped by scheduled date.</div>
+                <h3 class="dispatch-panel-title">Load calendar</h3>
+                <div class="dispatch-panel-subtitle">Upcoming loads by delivery date.</div>
               </div>
               <div class="pill" id="pendingLoadsCount">0 Scheduled</div>
             </div>
@@ -1884,7 +124,7 @@
       <div class="card chat-card">
         <div id="chatInboxView" class="chat-inbox-view">
           <div class="section-title-row">
-            <div class="section-title">Customer Chats</div>
+            <h2 class="section-title">Customer chats</h2>
             <div class="chat-status">Tap a chat to open history</div>
           </div>
           <div id="chatThreadList" class="chat-thread-list">
@@ -1906,19 +146,19 @@
           </div>
 
           <div class="chat-compose">
-            <input id="dispatchChatInput" class="chat-input" type="text" maxlength="600" placeholder="Reply to customer..." disabled>
+            <input id="dispatchChatInput" aria-label="Reply to customer" class="chat-input" type="text" maxlength="600" placeholder="Reply to customer..." disabled>
             <button id="dispatchChatSendBtn" class="chat-send-btn" type="button" disabled>Send</button>
           </div>
         </div>
       </div>
 
-      <!-- Past Loads Card -->
+      <!-- Past loads Card -->
       <div class="card">
         <div class="section-title-row">
-          <div class="section-title">Past Loads</div>
+          <h2 class="section-title">Past Loads</h2>
           <div style="display:flex; align-items:center; gap:8px;">
             <div class="pill" id="pastLoadsCount">0</div>
-            <button class="accordion-toggle" id="pastLoadsToggle" onclick="togglePastLoads()">Show</button>
+            <button class="accordion-toggle" id="pastLoadsToggle" aria-controls="pastLoadsContent" onclick="togglePastLoads()">Show</button>
           </div>
         </div>
 
@@ -1947,10 +187,9 @@
     <!-- RIGHT COLUMN: MAP -->
     <div class="card map-card">
       <div class="section-title-row">
-        <div class="section-title">Map View</div>
-        <div class="pill">All truck locations & destinations</div>
+        <h2 class="section-title">Truck map</h2>
       </div>
-      <div id="map"></div>
+      <div id="map" role="region" aria-label="Truck and drop locations"></div>
       <div class="map-legend">
         <div class="legend-item">
           <div class="legend-dot"></div> <span>Truck location</span>
@@ -1963,37 +202,37 @@
   </div>
 
   <div id="loadDrawerBackdrop" class="drawer-backdrop" onclick="cancelEdit()"></div>
-  <div id="loadDrawer" class="card load-drawer" aria-hidden="true">
+  <div id="loadDrawer" role="dialog" aria-modal="true" aria-label="Load form" class="card load-drawer" aria-hidden="true">
     <div class="drawer-header">
-      <div class="section-title">Load Form</div>
+      <h2 class="section-title">Load Form</h2>
       <div style="display:flex; gap:6px; align-items:center;">
         <div class="pill" id="newLoadPill">Create a delivery for drivers</div>
-        <button class="side-menu-close" onclick="cancelEdit()">✕</button>
+        <button class="side-menu-close" aria-label="Close load form" onclick="cancelEdit()">✕</button>
       </div>
     </div>
 
     <div class="new-load-grid">
       <div>
-        <div class="field-label">Delivery ID</div>
+        <label class="field-label" for="newDeliveryId">Delivery ID</label>
         <input id="newDeliveryId" class="field-input" placeholder="E.g. RITE123" autocapitalize="characters" autocomplete="off" spellcheck="false" enterkeyhint="next">
       </div>
       <div>
-        <div class="field-label">Customer Name</div>
+        <label class="field-label" for="newCustomerName">Customer Name</label>
         <input id="newCustomerName" class="field-input" placeholder="E.g. John Smith" autocomplete="name" enterkeyhint="next">
       </div>
 
       <div class="full-span">
-        <div class="field-label">Address</div>
+        <label class="field-label" for="newAddress">Address</label>
         <input id="newAddress" class="field-input" placeholder="Drop location address" autocomplete="street-address" enterkeyhint="next">
       </div>
 
       <div class="full-span">
-        <div class="field-label">Items</div>
+        <label class="field-label" for="newItems">Items</label>
         <input id="newItems" class="field-input" placeholder="E.g. 10 yd topsoil, 5 yd gravel" enterkeyhint="next">
       </div>
 
       <div>
-        <div class="field-label">Load Date</div>
+        <label class="field-label" for="newLoadDate">Load Date</label>
         <div class="picker-input-shell">
           <input id="newLoadDate" class="field-input" type="date" enterkeyhint="next">
           <button class="picker-icon-btn" type="button" aria-label="Open date picker" onclick="openDatePicker()">
@@ -2007,7 +246,7 @@
         </div>
       </div>
       <div>
-        <div class="field-label">Estimated Time</div>
+        <label class="field-label" for="newLoadTimeTrigger">Estimated Time</label>
         <input id="newLoadTime" type="hidden">
         <button id="newLoadTimeTrigger" class="picker-trigger" type="button" onclick="openTimePicker()">
           <span id="newLoadTimeText" class="picker-trigger-value">Select time</span>
@@ -2021,25 +260,25 @@
       </div>
 
       <div>
-        <div class="field-label">Yards</div>
+        <label class="field-label" for="newYards">Yards</label>
         <input id="newYards" class="field-input" type="number" step="0.1" placeholder="10" inputmode="decimal" enterkeyhint="next">
       </div>
       <div>
-        <div class="field-label">Price / Yard ($)</div>
+        <label class="field-label" for="newRatePerYard">Price / Yard ($)</label>
         <input id="newRatePerYard" class="field-input" type="number" step="0.01" placeholder="20" inputmode="decimal" enterkeyhint="next">
       </div>
 
       <div>
-        <div class="field-label">Trucking Charge ($)</div>
+        <label class="field-label" for="newTruckingCharge">Trucking Charge ($)</label>
         <input id="newTruckingCharge" class="field-input" type="number" step="0.01" placeholder="75" inputmode="decimal" enterkeyhint="next">
       </div>
       <div>
-        <div class="field-label">Cost / Yard ($)</div>
+        <label class="field-label" for="newCostPerYard">Cost / Yard ($)</label>
         <input id="newCostPerYard" class="field-input" type="number" step="0.01" placeholder="Your material cost" inputmode="decimal" enterkeyhint="next">
       </div>
 
       <div class="full-span">
-        <div class="field-label">Assign Driver</div>
+        <label class="field-label" for="newAssignedDriverEmail">Assign Driver</label>
         <select id="newAssignedDriverEmail" class="field-input">
           <option value="">Unassigned</option>
         </select>
@@ -2059,7 +298,7 @@
   <div id="timePickerSheet" class="time-picker-sheet" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Select estimated time">
     <div class="time-picker-top">
       <div>
-        <div class="section-title">Estimated Time</div>
+        <h2 class="section-title">Estimated Time</h2>
         <div id="timePickerPreview" class="time-picker-preview">Select time</div>
       </div>
       <div class="time-picker-actions">
@@ -2096,20 +335,8 @@
   <script>
     // --- CONFIG ---
     const ADMIN_API_BASE = 'https://riteway-admin-api.onrender.com';
-    const ADMIN_API_KEY  = 'riteway-super-secret-928374';
 
-    const firebaseConfig = {
-      apiKey: "AIzaSyDmyq_bxVHipY5UxZY-28sXUu0-fJvL69I",
-      authDomain: "ritewaytracking-3e9d0.firebaseapp.com",
-      databaseURL: "https://ritewaytracking-3e9d0-default-rtdb.firebaseio.com",
-      projectId: "ritewaytracking-3e9d0",
-      storageBucket: "ritewaytracking-3e9d0.firebasestorage.app",
-      messagingSenderId: "817275576166",
-      appId: "1:817275576166:web:56a92bcaf8f60d52a0b2a7"
-    };
-
-    firebase.initializeApp(firebaseConfig);
-    const db = firebase.database();
+    const db = staffPortal.db;
 
     const AVG_SPEED_MPH = 35;
     const AVG_SPEED_MPS = AVG_SPEED_MPH * 1609.34 / 3600;
@@ -2162,27 +389,6 @@
     let destinationGeocodeInFlight = new Set();
     let timePickerBuilt = false;
     let timePickerState = { hour: 12, minute: 0, period: 'PM' };
-
-    /* ---------- SIDE MENU ---------- */
-
-    function openMenu() {
-      document.getElementById('sideMenu').classList.add('open');
-      document.getElementById('sideMenuBackdrop').classList.add('open');
-    }
-
-    function closeMenu() {
-      document.getElementById('sideMenu').classList.remove('open');
-      document.getElementById('sideMenuBackdrop').classList.remove('open');
-    }
-
-    function toggleMenu() {
-      const menu = document.getElementById('sideMenu');
-      if (menu.classList.contains('open')) closeMenu(); else openMenu();
-    }
-
-    function goToPage(path) {
-      window.location.href = path;
-    }
 
     function formatChatTime(createdAtMs, createdAtIso) {
       const ts = Number(createdAtMs);
@@ -2817,6 +1023,10 @@
 
       const id = currentEditId || idRaw;
 
+      if (!currentEditId && id && !/^[A-Z0-9][A-Z0-9 _-]{0,79}$/.test(id)) {
+        alert('Use up to 80 letters, numbers, spaces, hyphens or underscores for the delivery ID.');
+        return;
+      }
       if (!id || !address) {
         alert('Delivery ID and Address are required.');
         return;
@@ -2886,7 +1096,7 @@
 async function loadDriversForDispatch() {
   try {
     const res = await fetch(ADMIN_API_BASE + '/drivers', {
-      headers: { 'x-admin-api-key': ADMIN_API_KEY }
+      headers: await staffPortal.headers()
     });
 
     if (!res.ok) {
@@ -2905,7 +1115,6 @@ async function loadDriversForDispatch() {
       }))
       .filter(d => d.email);
 
-    console.log('Loaded drivers for dispatch:', driversList);
     populateDriverSelectors();
   } catch (err) {
     console.error('Failed to load drivers for dispatch:', err);
@@ -2994,17 +1203,19 @@ async function loadDriversForDispatch() {
       directionsService = new google.maps.DirectionsService();
     }
 
-    function waitForMapsThenInit() {
-      if (typeof google !== 'undefined' && google.maps) {
+    function waitForMapsThenInit(attempt = 0) {
+      if (window.google?.maps?.Map) {
         initMap();
-        listenForDeliveries();
+        renderMapMarkers();
+      } else if (attempt >= 30) {
+        document.getElementById('map').textContent = 'Google Maps unavailable. Reload to try again. Your loads are still available.';
       } else {
-        setTimeout(waitForMapsThenInit, 400);
+        setTimeout(() => waitForMapsThenInit(attempt + 1), 400);
       }
     }
 
     function computeEtaText(loc, destLatLng) {
-      if (!loc || !destLatLng || !google.maps.geometry || !google.maps.geometry.spherical) {
+      if (!loc || !destLatLng || !window.google?.maps?.geometry?.spherical) {
         return 'N/A';
       }
 
@@ -3305,8 +1516,8 @@ async function loadDriversForDispatch() {
 
         const heading = document.createElement('div');
         heading.innerHTML =
-          `<div class="live-load-id">${id}</div>` +
-          `<div class="dispatch-card-name">${details.customerName || 'N/A'}</div>`;
+          `<div class="live-load-id">${staffPortal.escapeHTML(id)}</div>` +
+          `<div class="dispatch-card-name">${staffPortal.escapeHTML(details.customerName || 'N/A')}</div>`;
 
         const statusPill = document.createElement('span');
         statusPill.className = 'status-pill ' + status.cls;
@@ -3550,12 +1761,12 @@ async function loadDriversForDispatch() {
       const schedule = getScheduleLabelFromDetails(details);
       infoWindow.setContent(
         `<div style="min-width:170px">
-          <div style="font-weight:700; margin-bottom:2px;">${id}</div>
-          <div style="font-size:0.78rem; margin-bottom:2px;">${details.customerName || 'N/A'}</div>
-          <div style="font-size:0.74rem; color:#9ca5b3; margin-bottom:4px;">${details.address || 'N/A'}</div>
-          ${schedule ? `<div style="font-size:0.72rem; color:#9ca5b3; margin-bottom:4px;">Scheduled: ${schedule}</div>` : ''}
-          <div style="font-size:0.72rem;">Status: ${status}</div>
-          <div style="font-size:0.72rem;">Driver: ${driver}</div>
+          <div style="font-weight:700; margin-bottom:2px;">${staffPortal.escapeHTML(id)}</div>
+          <div style="font-size:0.78rem; margin-bottom:2px;">${staffPortal.escapeHTML(details.customerName || 'N/A')}</div>
+          <div style="font-size:0.74rem; color:#9ca5b3; margin-bottom:4px;">${staffPortal.escapeHTML(details.address || 'N/A')}</div>
+          ${schedule ? `<div style="font-size:0.72rem; color:#9ca5b3; margin-bottom:4px;">Scheduled: ${staffPortal.escapeHTML(schedule)}</div>` : ''}
+          <div style="font-size:0.72rem;">Status: ${staffPortal.escapeHTML(status)}</div>
+          <div style="font-size:0.72rem;">Driver: ${staffPortal.escapeHTML(driver)}</div>
         </div>`
       );
       infoWindow.open({ map, anchor: marker });
@@ -3963,7 +2174,7 @@ async function loadDriversForDispatch() {
         tr.addEventListener('click', () => selectPastLoadRoute(id));
 
         const tdId = document.createElement('td');
-        tdId.innerHTML = '<span class="delivery-id">' + id + '</span>';
+        tdId.innerHTML = '<span class="delivery-id">' + staffPortal.escapeHTML(id) + '</span>';
         tr.appendChild(tdId);
 
         const tdCust = document.createElement('td');
@@ -3971,9 +2182,9 @@ async function loadDriversForDispatch() {
         const addr = details.address || 'N/A';
         const schedule = getScheduleLabelFromDetails(details);
         tdCust.innerHTML = `
-          <div style="font-size:0.8rem;">${cust}</div>
-          <div style="font-size:0.72rem; color:var(--text-muted);">${addr}</div>
-          ${schedule ? `<div class="load-schedule">Scheduled: ${schedule}</div>` : ''}
+          <div style="font-size:0.8rem;">${staffPortal.escapeHTML(cust)}</div>
+          <div style="font-size:0.72rem; color:var(--text-muted);">${staffPortal.escapeHTML(addr)}</div>
+          ${schedule ? `<div class="load-schedule">Scheduled: ${staffPortal.escapeHTML(schedule)}</div>` : ''}
         `;
         tr.appendChild(tdCust);
 
@@ -4144,9 +2355,11 @@ async function loadDriversForDispatch() {
 
     /* ---------- BOOTSTRAP ---------- */
 
-    window.addEventListener('load', () => {
+    window.addEventListener('load', async () => {
+      await staffPortal.ready;
       togglePastLoads(false);
       loadDriversForDispatch();
+      listenForDeliveries();
       waitForMapsThenInit();
       setActiveChatDelivery('');
       setChatView('inbox');
