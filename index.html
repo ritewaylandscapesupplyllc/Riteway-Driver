@@ -915,6 +915,7 @@ document.addEventListener("DOMContentLoaded", function () {
   let driverGeocoder = null;
   let driverFollowTruck = true;
   let mapReady = false;
+  let mapRetryAt = 0;
 
   // Directions (in-app navigation)
   let directionsService = null;
@@ -1283,6 +1284,11 @@ document.addEventListener("DOMContentLoaded", function () {
 
     loadsRef.on("value", function (snapshot) {
       if (currentUser !== user) return;
+      // Only create a map once Firebase has authorized the driver's assigned-load query.
+      if (!mapReady && window.google?.maps && Date.now() >= mapRetryAt) {
+        mapRetryAt = Date.now() + 60000;
+        try { initDriverMapApp(); } catch { log("Map unavailable. Loads are still available."); }
+      }
       if (inTicketCapture) {
         log("Loads update ignored (inTicketCapture=true)");
         return;
@@ -1803,7 +1809,6 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
     driverGeocoder = new google.maps.Geocoder();
-    mapReady = true;
 
     directionsService = new google.maps.DirectionsService();
     directionsRenderer = new google.maps.DirectionsRenderer({
@@ -1828,6 +1833,7 @@ document.addEventListener("DOMContentLoaded", function () {
       driverFollowTruck = false;
     });
 
+    mapReady = true;
     log("Driver map initialized");
   }
 
@@ -2192,8 +2198,6 @@ document.addEventListener("DOMContentLoaded", function () {
     });
   })();
 
-  // Initialize map once DOM is ready and script has loaded
-  initDriverMapApp();
 });
 </script>
 </body>
