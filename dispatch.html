@@ -386,7 +386,8 @@
     let dispatchChatLastSentAt = 0;
     let dispatchChatRecentSendMs = [];
     let chatCleanupInFlight = new Set();
-    let destinationGeocodeInFlight = new Set();
+    // Only for this dispatch tab. Firebase replaces the objects on every GPS/chat update.
+    const destinationLookups = new Map();
     let timePickerBuilt = false;
     let timePickerState = { hour: 12, minute: 0, period: 'PM' };
 
@@ -1821,31 +1822,44 @@ async function loadDriversForDispatch() {
       }
     }
 
+    function destinationAddress(delivery) {
+      return String(delivery?.details?.address || '').trim();
+    }
+
+    function restoreDestinations() {
+      for (const [id, lookup] of destinationLookups) {
+        const delivery = deliveries[id];
+        if (!delivery || destinationAddress(delivery) !== lookup.address || isPastLoadStatus(delivery.status)) {
+          destinationLookups.delete(id);
+          destMarkers[id]?.setMap(null);
+          delete destMarkers[id];
+        } else if (lookup.point) {
+          delivery._resolvedDestLatLng = lookup.point;
+        }
+      }
+    }
+
     function ensureResolvedDestination(id, delivery) {
-      if (!geocoder || !delivery) return;
-      if (toLatLngLiteral(delivery._resolvedDestLatLng)) return;
+      const address = destinationAddress(delivery);
+      if (!geocoder || !address || isPastLoadStatus(delivery.status)) return;
+      const previous = destinationLookups.get(id);
+      const sameAddress = previous?.address === address;
+      if (sameAddress && (previous.point || Date.now() < previous.retryAt)) return;
 
-      const details = delivery.details || {};
-      const address = String(details.address || '').trim();
-      if (!address || destinationGeocodeInFlight.has(id)) return;
-
-      destinationGeocodeInFlight.add(id);
-      geocoder.geocode({ address }, (results, status) => {
-        destinationGeocodeInFlight.delete(id);
-        if (status !== 'OK' || !results || !results[0] || !results[0].geometry) return;
-        if (!deliveries[id]) return;
-
-        const loc = results[0].geometry.location;
-        deliveries[id]._resolvedDestLatLng = {
-          lat: loc.lat(),
-          lng: loc.lng()
-        };
+      // Retry a failed or stalled request only on demand, never on every repaint.
+      const delay = sameAddress ? Math.min(previous.delay * 2, 300000) : 30000;
+      const lookup = { address, delay, retryAt: Date.now() + delay };
+      destinationLookups.set(id, lookup);
+      geocodeAddress(address).then(point => {
+        if (destinationLookups.get(id) !== lookup || destinationAddress(deliveries[id]) !== address) return;
+        lookup.point = point;
+        deliveries[id]._resolvedDestLatLng = point;
 
         renderMapMarkers();
         if (selectedDeliveryId === id) {
           focusMapOnDelivery(id);
         }
-      });
+      }, () => { lookup.retryAt = Date.now() + delay; });
     }
 
     function toLatLngLiteral(obj) {
@@ -2058,6 +2072,7 @@ async function loadDriversForDispatch() {
     function listenForDeliveries() {
       db.ref('deliveries').on('value', snapshot => {
         deliveries = snapshot.val() || {};
+        restoreDestinations();
 
         Object.entries(deliveries).forEach(([id, d]) => {
           if (!isCompletedStatus(d && d.status)) return;
